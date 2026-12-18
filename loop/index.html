@@ -277,12 +277,17 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .at-home .bar h1 .title-ic{vertical-align:-10px;margin-right:12px}
 .at-home .bar h1 .title-ic svg{width:40px!important;height:40px!important}
 .field{position:relative}
-.pinsug{position:absolute;left:0;width:calc(100vw - 44px);max-width:560px;top:calc(100% + 6px);z-index:40;background:var(--sun);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 0 0 1px var(--line);max-height:320px;overflow:auto;padding:6px}
+.pinsug{position:absolute;left:0;width:calc(100vw - 44px);max-width:560px;top:calc(100% + 6px);z-index:40;background:color-mix(in srgb,var(--sun) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 0 0 1px var(--line);padding:6px}
 .pinsug[hidden]{display:none}
-.pinsug button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;padding:9px 12px;border-radius:11px;cursor:pointer}
-.pinsug button small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
-.pinsug button.best{background:rgba(127,127,127,.14)}
-.pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px}
+.pinchips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.pinchips::-webkit-scrollbar{display:none}
+.pinchips .chip{flex:none;border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);background:rgba(127,127,127,.16);cursor:pointer}
+.pinchips .chip.on{background:var(--blue);color:var(--sun)}
+.pinrows{max-height:290px;overflow:auto}
+.pinsug .pin{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;padding:9px 12px;border-radius:11px;cursor:pointer}
+.pinsug .pin small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pinsug .pin.best{background:rgba(127,127,127,.2)}
+.pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px;font-weight:600}
 .fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
 .fmopt b{display:block;font-size:15.5px}
 .findme{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);color:var(--blue);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
@@ -391,8 +396,8 @@ document.getElementById('findMe').onclick=()=>{const b=document.getElementById('
     const lat=p.coords.latitude,lon=p.coords.longitude;let pins;
     try{pins=await loadPins();}catch(e){b.classList.remove('busy');toast(TX('Kaartpunten niet geladen, probeer opnieuw','Map pins could not be loaded, try again'));return;}
     b.classList.remove('busy');if(curRep!==rep)return;
-    const near=pins.map(x=>Object.assign({d:distM(lat,lon,x.lat,x.lon)},x)).sort((x,y)=>x.d-y.d).slice(0,20);
-    modal(`<h3>${TX('Dichtstbijzijnde punten','Nearest pins')}</h3><p class="sh">${TX('Kies een punt voor de locatie','Choose a pin for the location')}</p>
+    const near=pins.filter(x=>!PIN_LAYER||x.layer===PIN_LAYER).map(x=>Object.assign({d:distM(lat,lon,x.lat,x.lon)},x)).sort((x,y)=>x.d-y.d).slice(0,20);
+    modal(`<h3>${TX('Dichtstbijzijnde punten','Nearest pins')}</h3><p class="sh">${TX('Kies een punt voor de locatie','Choose a pin for the location')}${PIN_LAYER?' \u00B7 '+esc(PIN_LAYER):''}</p>
       <div class="fmlist">${near.map((x,i)=>`<button class="opt fmopt" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(x.layer)} \u00B7 ${fmtDist(x.d)}</small></span></button>`).join('')}</div>`);
     document.querySelectorAll('#msheet .fmopt').forEach(o=>o.onclick=()=>{const x=near[+o.dataset.i];closeModal();if(curRep!==rep)return;
       const el=$('#fLocation');el.value=x.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
@@ -425,25 +430,33 @@ function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinPars
     for(let k=0;k<q.nums.length;k++){const v=p.pp.nums[k];if(v===undefined){lv=k;df=Infinity;break;}const d=Math.abs(v-q.nums[k]);if(d){lv=k;df=d;break;}}
     if(!bq||lv>bq.lv||(lv===bq.lv&&df<bq.df)){bq={lv,df};best=i;}});}
   return {list,best};}
+let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';
 (function(){const el=document.getElementById('fLocation'),box=document.getElementById('pinSug');let seq=0;
   function hide(){box.hidden=true;box.innerHTML='';}
   async function upd(){const v=el.value.trim();const my=++seq;
-    if(v.length<2){hide();return;}
     let pins;try{pins=(await loadPins()).map(pinPrep);}catch(e){hide();return;}
     if(my!==seq||document.activeElement!==el)return;
-    const r=pinSearch(pins,v);
-    if(!r.list.length){box.innerHTML='<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';box.hidden=false;return;}
-    const a=Math.max(0,Math.min(r.best-3,r.list.length-10)),rows=r.list.slice(a,a+10);
-    box.innerHTML=rows.map((p,i)=>`<button type="button" data-i="${a+i}" class="${a+i===r.best?'best':''}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('');
-    box.hidden=false;
-    const bb=box.querySelector('.best');if(bb)bb.scrollIntoView({block:'nearest'});
-    box.querySelectorAll('button').forEach(b=>{
-      b.onpointerdown=e=>e.preventDefault();
-      b.onclick=()=>{const p=r.list[+b.dataset.i];el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();};});
+    const layers=[...new Set(pins.map(p=>p.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
+    if(PIN_LAYER&&!layers.includes(PIN_LAYER))PIN_LAYER='';
+    const chips='<div class="pinchips">'+['',...layers].map(n=>`<button type="button" class="chip${n===PIN_LAYER?' on':''}" data-l="${esc(n)}">${n?esc(n):TX('Alle','All')}</button>`).join('')+'</div>';
+    let body='',r=null,a=0;
+    if(!PIN_LAYER&&v.length<2)body='<div class="none">'+TX('Typ om te zoeken, of kies een project','Type to search, or choose a project')+'</div>';
+    else{r=pinSearch(PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins,v);
+      if(!r.list.length)body='<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';
+      else{a=v?Math.max(0,Math.min(r.best-3,r.list.length-10)):0;const rows=v?r.list.slice(a,a+10):r.list;
+        body='<div class="pinrows">'+rows.map((p,i)=>`<button type="button" class="pin${v&&a+i===r.best?' best':''}" data-i="${a+i}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('')+'</div>';}}
+    const chipScroll=box.querySelector('.pinchips')?box.querySelector('.pinchips').scrollLeft:null;
+    box.innerHTML=chips+body;box.hidden=false;
+    const cs=box.querySelector('.pinchips');
+    if(chipScroll!==null)cs.scrollLeft=chipScroll;else{const on=cs.querySelector('.on');if(on)cs.scrollLeft=on.offsetLeft-cs.clientWidth/2+on.offsetWidth/2;}
+    const bb=box.querySelector('.best');if(bb){const pr=box.querySelector('.pinrows');pr.scrollTop=bb.offsetTop-pr.offsetTop-pr.clientHeight/2+bb.offsetHeight/2;}
+    box.querySelectorAll('button').forEach(b=>b.onpointerdown=e=>e.preventDefault());
+    box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{PIN_LAYER=b.dataset.l;localStorage.setItem('inspPinLayer',PIN_LAYER);upd();});
+    box.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{const p=r.list[+b.dataset.i];el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();});
   }
   el.addEventListener('input',e=>{if(e.isTrusted)upd();});
-  el.addEventListener('focus',()=>{loadPins().catch(()=>{});});
-  el.addEventListener('blur',()=>setTimeout(hide,150));
+  el.addEventListener('focus',()=>{upd();});
+  el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el)hide();},150));
   el.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
 })();
 function newFolder(){const k=curType||HOME_TYPE;ask(TX('Nieuwe map','New folder'),TX('Hoe heet dit project?','What is this project called?'),TX('bv. Locatie A — RW12','e.g. Location A — RW12'),'',nm=>{
