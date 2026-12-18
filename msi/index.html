@@ -771,8 +771,8 @@ const SRC={loc:'Locatie',note:'Notitie'};
 let camSrc='note',photoFilter='all';
 // MSI columns have their own camera: src 'col:<id>', named "<column name> image N" (follows renames)
 const srcOf=p=>p.src||'note';
-/* shared photo files are called "<project> <location> <source>", e.g. "PvB A12 64,390 Re WKS Notitie 1" */
-function photoFile(r,suf){return [r.project,(r.location||'').trim(),suf].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.jpg';}
+/* shared photo files are called "MSI <project> <location> <source>", e.g. "PvB A12 64,390 Re WKS Notitie 1" */
+function photoFile(r,suf){return ['MSI',r.project,(r.location||'').trim(),suf].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.jpg';}
 function photoList(r){const out=[];
   Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:SRC[k],name:SRC[k]+' '+(++n)});});});
   (r.cols||[]).forEach(c=>{const k='col:'+c.id;let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:c.name,name:c.name+' image '+(++n)});});});
@@ -1049,7 +1049,8 @@ async function render(scale,onlyFirst){
   $('#a4host').innerHTML='';return out;}
 async function saveThumb(){if(!curRep||!window.html2canvas)return;
   try{const [c]=await render(0.45,true);curRep.thumb=c.toDataURL('image/jpeg',.72);save();}catch(e){}}
-function stem(){return ((curRep.name||curRep.location||'MSI').replace(/[^A-Za-z0-9,._-]+/g,'_')+'_'+nlDate(curRep.date)).replace(/_+/g,'_');}
+/* shared report files: "MSI <project> <location> <date>" */
+function stem(){return ['MSI',curRep.project,(curRep.location||curRep.name||'').trim(),nlDate(curRep.date)].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();}
 /* ---- sharing: files are made as soon as the Delen menu opens, because iOS only opens the
    share sheet straight from a tap, not after a long wait ---- */
 let kit=null;

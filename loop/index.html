@@ -1239,8 +1239,8 @@ async function snap(scale,el){el=el||buildA4();
   $('#a4host').innerHTML='';return c;}
 async function saveThumb(){if(!curRep)return;try{curRep.thumb=(await snap(0.45)).toDataURL('image/jpeg',.72);save();}catch(e){}}
 function fileSafe(t){return String(t).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'photo';}
-function stem(){if(curRep.name&&curRep.name.trim())return fileSafe(curRep.name);
-  return `${(curRep.location||'Rapport').replace(/[^A-Za-z0-9]+/g,'_')}_${curRep.date||''}`;}
+/* shared report files: "Loops <project> <location> <date>" */
+function stem(){return fileSafe(['Loops',curRep.project,(curRep.location||curRep.name||'').trim(),(curRep.date||'').split('-').reverse().join('-')].filter(Boolean).join(' '));}
 function dl(n,u){const a=document.createElement('a');a.download=n;a.href=u;document.body.appendChild(a);a.click();a.remove();}
 function isize(s){return new Promise(r=>{const i=new Image();i.onload=()=>r({w:i.width,h:i.height});i.src=s;});}
 
@@ -1259,7 +1259,7 @@ function prepareShare(){
       kit.pdf=new File([pdf.output('blob')],stem()+'.pdf',{type:'application/pdf'});
       const used={};kit.imgs=[kit.png];
       for(const ph of allPhotos()){
-        let n=fileSafe([curRep.project,(curRep.location||'').trim(),ph.suf].filter(Boolean).join(' '))+'.jpg';
+        let n=fileSafe(['Loops',curRep.project,(curRep.location||'').trim(),ph.suf].filter(Boolean).join(' '))+'.jpg';
         if(used[n]){used[n]++;n=n.replace(/\.jpg$/,'')+' ('+used[n]+').jpg';}else used[n]=1;
         kit.imgs.push(dataToFile(ph.data,n,'image/jpeg'));
       }
