@@ -670,7 +670,7 @@ function goFolders(){curFolder=curRep=null;rememberNav();
     const r={id:uid(),name:'',location:'',date:today(),notes:'',photos:[],ref:refCol(),cols:[],thumb:''};
     f.reports.push(r);curFolder=f;save();goRep(r);
     $('#fLoc').focus();};   // inside the same tap, so the iPhone keyboard opens right away
-  g.appendChild(a);
+  g.prepend(a);
   $('#folderHint').textContent=n>1?T('Houd een folder ingedrukt om te verslepen','Press and hold a folder to move it'):'';
   show('vFolders');
 }
@@ -693,7 +693,7 @@ function goFiles(f){curFolder=f;curRep=null;rememberNav();
     if(nm==null)return;
     const r={id:uid(),name:nm,location:nm,date:today(),notes:'',photos:[],ref:refCol(),cols:[],thumb:''};  // MSI columns are added with + so they get the right name
     f.reports.push(r);save();goRep(r);});
-  g.appendChild(a);
+  g.prepend(a);
   $('#fileHint').textContent=n>1?T('Houd een report ingedrukt om te verslepen','Press and hold a report to move it'):'';
   show('vFiles');
 }

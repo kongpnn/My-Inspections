@@ -575,7 +575,7 @@ function goProjs(k){curType=k;curProj=curRep=null;rememberNav();
     const r={id:uid(),location:'',date:d,notes:'',loops:[],photos:{},thumb:''};
     p.reports.push(r);curType=k;curProj=p;save();goRep(r);
     $('#fLocation').focus();};   // inside the same tap, so the iPhone keyboard opens right away
-  g.appendChild(a);show('vProj');
+  g.prepend(a);show('vProj');
 }
 /* press and hold a card, then drag it to a new place */
 function sortable(grid,sel,arr,redraw){
@@ -646,7 +646,7 @@ function goReps(p){curProj=p;curRep=null;rememberNav();
     p.reports.push(r);save();goRep(r);
     // focus inside the same tap so the iPhone keyboard opens right away
     $('#fLocation').focus();};
-  g.appendChild(a);show('vReps');
+  g.prepend(a);show('vReps');
 }
 function goRep(r){if(r.name){if(!r.location)r.location=r.name;r.name='';save();}
   curRep=r;rememberNav();
