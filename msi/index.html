@@ -167,6 +167,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .qbar{position:fixed;left:0;right:0;top:0;z-index:100001;display:none;align-items:center;gap:8px;padding:7px 10px;
   background:rgba(240,242,246,.97);border-bottom:1px solid #d5dae2;box-shadow:0 4px 14px rgba(0,0,0,.06)}
 .qbar.on{display:flex}
+.qnames{display:flex;gap:6px}.qnames:empty{display:none}
 .qbar .qlab{font-size:11.5px;font-weight:600;color:var(--muted);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qchip{border:0;border-radius:999px;padding:9px 15px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
   background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12);white-space:nowrap}
@@ -435,7 +436,7 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
 <div class="savetip" id="savetip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savetipT"></span></div>
 <div class="done" id="done"><div class="card"><div class="ring" id="doneIc"></div><div class="t" id="doneT"></div><div class="s" id="doneS"></div></div></div>
 <div class="qbar" id="qbar"><span class="qlab" id="qlab"></span>
-  <button type="button" class="qchip" id="qOL">OL</button></div>
+  <span class="qnames" id="qnames"></span><button type="button" class="qchip" id="qOL">OL</button></div>
 <div id="a4host"></div>
 
 <a id="bamboe-home" href="../" title="Inspections" aria-label="Inspections"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5M5.5 9.5V20h13V9.5"/></svg></a>
@@ -928,7 +929,8 @@ function headEditor(c){const inp=document.createElement('input');inp.className='
   const commit=next=>{if(done)return;done=true;c.name=inp.value.trim()||sug;editColId=null;save();renderTable();renderPhotos();
     if(next){const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});}};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit(true);}};
-  inp.onblur=()=>commit(false);
+  inp.onblur=()=>{nameQuickOff();commit(false);};
+  inp.onfocus=inp.oninput=()=>nameQuick(inp,v=>{inp.value=v;commit(true);});
   return inp;}
 function colMenu(c){
   const i=curRep.cols.indexOf(c),nf=photoCount(curRep,'col:'+c.id);
@@ -941,8 +943,9 @@ function colMenu(c){
   const commit=()=>{const nm=ni.value.trim();if(!nm){ni.value=c.name;return;}
     if(nm!==c.name){c.name=nm;save();renderTable();renderPhotos();
       const d=$('#c5 span:last-child');if(d)d.textContent=T(nm+' verwijderen','Delete '+nm);toast(T('Naam gewijzigd','Name changed'));}};
-  ni.onchange=commit;ni.onblur=commit;
-  ni.onfocus=()=>setTimeout(()=>{const n=ni.value.length;ni.setSelectionRange(n,n);},0);ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
+  ni.onchange=commit;ni.onblur=()=>{nameQuickOff();commit();};
+  ni.oninput=()=>nameQuick(ni,v=>{ni.value=v;ni.blur();});
+  ni.onfocus=()=>{setTimeout(()=>{const n=ni.value.length;ni.setSelectionRange(n,n);},0);ni.oninput();};ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
   $('#c0').onclick=()=>camMenu('col:'+c.id);
   const np=photoCount(curRep,'col:'+c.id);
   $('#c5').onclick=()=>confirmBox(T(c.name+' verwijderen','Delete '+c.name),T('Alle metingen in deze kolom worden verwijderd','All measurements in this column will be deleted')+(np?T(' en ',' along with ')+(np===1?T('1 foto','1 photo'):np+T(' foto\u2019s',' photos'))+T(' van deze kolom',' from this column'):'')+'.',T('Verwijderen','Delete'),
@@ -951,12 +954,21 @@ function colMenu(c){
 
 /* quick "OL" chip above the keyboard */
 let qT,qInp=null;
-function showQuick(inp,col,f){clearTimeout(qT);qInp={inp,col,f};
+function showQuick(inp,col,f){clearTimeout(qT);qInp={inp,col,f};$('#qnames').innerHTML='';$('#qOL').hidden=false;
   if(f.fixed){$('#qbar').classList.remove('on');return;}
   $('#qlab').textContent=col.name+' \u00B7 '+f.label;$('#qbar').classList.add('on');placeQuick();}
 function hideQuickSoon(){clearTimeout(qT);qT=setTimeout(()=>$('#qbar').classList.remove('on'),150);}
 function placeQuick(){const q=$('#qbar');if(!q.classList.contains('on'))return;const vv=window.visualViewport;
   q.style.top=vv?(vv.offsetTop+vv.height-q.offsetHeight)+'px':'auto';if(!vv)q.style.bottom='0';}
+/* MSI name: a number in the name -> chips "MSI N Re" and "MSI N Li" */
+function nameQuick(inp,apply){clearTimeout(qT);const m=/(\d+)/.exec(inp.value),box=$('#qnames');
+  if(!m){nameQuickOff();return;}
+  qInp=null;$('#qOL').hidden=true;$('#qlab').textContent=T('Naam van deze MSI','Name of this MSI');
+  box.innerHTML=['Re','Li'].map(x=>`<button type="button" class="qchip">MSI ${m[1]} ${x}</button>`).join('');
+  box.querySelectorAll('.qchip').forEach(b=>{const go=e=>{e.preventDefault();e.stopPropagation();const v=b.textContent;nameQuickOff();apply(v);};
+    b.addEventListener('touchstart',go,{passive:false});b.addEventListener('mousedown',go);});
+  $('#qbar').classList.add('on');placeQuick();setTimeout(placeQuick,350);}
+function nameQuickOff(){$('#qnames').innerHTML='';$('#qOL').hidden=false;$('#qbar').classList.remove('on');}
 /* act on touch-down: a click arrives only after the field has lost focus and the bar is gone */
 function applyOL(e){e.preventDefault();e.stopPropagation();if(!qInp)return;clearTimeout(qT);
   const {inp,col,f}=qInp;inp.value=OL;inp.oninput();toast(col.name+' \u00B7 '+f.label+' = OL');nextCell(inp);}
