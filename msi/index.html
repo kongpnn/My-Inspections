@@ -771,6 +771,8 @@ const SRC={loc:'Locatie',note:'Notitie'};
 let camSrc='note',photoFilter='all';
 // MSI columns have their own camera: src 'col:<id>', named "<column name> image N" (follows renames)
 const srcOf=p=>p.src||'note';
+/* shared photo files are called "<project> <location> <source>", e.g. "PvB A12 64,390 Re WKS Notitie 1" */
+function photoFile(r,suf){return [r.project,(r.location||'').trim(),suf].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.jpg';}
 function photoList(r){const out=[];
   Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:SRC[k],name:SRC[k]+' '+(++n)});});});
   (r.cols||[]).forEach(c=>{const k='col:'+c.id;let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:c.name,name:c.name+' image '+(++n)});});});
@@ -1064,7 +1066,7 @@ function prepareShare(){
     k.prevImgs=repC.map((c,i)=>dataToFile(c.toDataURL('image/png'),st+(repC.length>1?'_'+(i+1):'')+'.png','image/png'));
     k.prevPdf=makePdf(repC,st+'.pdf');
     k.allPdf=canv.length>repC.length?makePdf(canv,st+'_alles.pdf'):k.prevPdf;
-    k.allImgs=k.prevImgs.concat(photoList(k.rep).map(x=>dataToFile(x.p.data,x.name+'.jpg','image/jpeg')));
+    k.allImgs=k.prevImgs.concat(photoList(k.rep).map(x=>dataToFile(x.p.data,photoFile(k.rep,x.name),'image/jpeg')));
     const t=document.createElement('canvas');t.width=repC[0].width*0.225;t.height=repC[0].height*0.225;
     t.getContext('2d').drawImage(repC[0],0,0,t.width,t.height);k.rep.thumb=t.toDataURL('image/jpeg',.72);save();
     k.ready=true;

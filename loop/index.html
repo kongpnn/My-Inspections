@@ -838,10 +838,10 @@ $('#fDate').oninput=$('#fDate').onchange;
 // every photo of the report: the header ones plus each loop's own
 function allPhotos(){
   const out=[];
-  Object.keys(curRep.photos||{}).forEach(k=>out.push({name:curRep.photos[k].name,data:curRep.photos[k].data,
+  Object.keys(curRep.photos||{}).forEach(k=>out.push({name:curRep.photos[k].name,data:curRep.photos[k].data,suf:k==='Location'?'Locatie':k,
     drop:()=>{delete curRep.photos[k];}}));
   (curRep.loops||[]).forEach(lp=>{lp.ph=lp.ph||{};
-    Object.keys(lp.ph).forEach(k=>out.push({name:lp.ph[k].name,data:lp.ph[k].data,
+    Object.keys(lp.ph).forEach(k=>out.push({name:lp.ph[k].name,data:lp.ph[k].data,suf:lp.id||'geen Loop ID',
       drop:()=>{delete lp.ph[k];}}));});
   return out;}
 function loopPhotoCount(lp){return Object.keys(lp.ph||{}).length;}
@@ -1259,7 +1259,7 @@ function prepareShare(){
       kit.pdf=new File([pdf.output('blob')],stem()+'.pdf',{type:'application/pdf'});
       const used={};kit.imgs=[kit.png];
       for(const ph of allPhotos()){
-        let n=ph.name;
+        let n=fileSafe([curRep.project,(curRep.location||'').trim(),ph.suf].filter(Boolean).join(' '))+'.jpg';
         if(used[n]){used[n]++;n=n.replace(/\.jpg$/,'')+' ('+used[n]+').jpg';}else used[n]=1;
         kit.imgs.push(dataToFile(ph.data,n,'image/jpeg'));
       }
