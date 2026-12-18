@@ -294,6 +294,11 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px;font-weight:600}
 .fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
 .fmopt b{display:block;font-size:15.5px}
+.pill.proj{position:relative;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:16px}
+.pill.proj span#fProjTxt{flex:1;padding:13px 0}
+.pill.proj span#fProjTxt.ph{color:#aeb7c4;font-weight:400}
+.pill.proj .chev{color:var(--muted);display:flex;margin-left:8px}
+.pill.proj select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .findme{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);color:var(--blue);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .findme[hidden]{display:none}
 .findme:active{box-shadow:var(--sh-in)}
@@ -335,6 +340,8 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
   <div class="view" id="vReps"><div class="grid" id="repGrid"></div></div>
 
   <div class="view" id="vRep">
+    <div class="field" style="margin-bottom:14px"><div class="flab">Project</div>
+      <label class="pill proj"><span id="fProjTxt"></span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><select id="fProj" aria-label="Project"></select></label></div>
     <div class="frow">
       <div class="field" style="flex:2"><div class="flab" data-en="Location">Locatie</div><label class="pill inp"><input id="fLocation" placeholder="typ hier" data-en-ph="type here" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><span class="clip" id="locClip" hidden></span><button type="button" class="pillcam" id="locCam" aria-label="Scannen of foto kiezen" title="Scannen of foto kiezen" data-en-aria="Scan or choose a photo"></button></label><div class="pinsug" id="pinSug" hidden></div></div>
       <div class="field"><div class="flab" data-en="Date">Datum</div><label class="pill inp dpill"><span id="fDateTxt" class="ph">tik om te kiezen</span><input type="date" id="fDate" aria-label="Datum" data-en-aria="Date"></label></div>
@@ -403,7 +410,7 @@ document.getElementById('findMe').onclick=()=>{const b=document.getElementById('
     const near=pins.filter(x=>!PIN_LAYER||x.layer===PIN_LAYER).map(x=>Object.assign({d:distM(lat,lon,x.lat,x.lon)},x)).sort((x,y)=>x.d-y.d).slice(0,20);
     modal(`<h3>${TX('Dichtstbijzijnde punten','Nearest pins')}</h3><p class="sh">${TX('Kies een punt voor de locatie','Choose a pin for the location')}${PIN_LAYER?' \u00B7 '+esc(PIN_LAYER):''}</p>
       <div class="fmlist">${near.map((x,i)=>`<button class="opt fmopt" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(x.layer)} \u00B7 ${fmtDist(x.d)}</small></span></button>`).join('')}</div>`);
-    document.querySelectorAll('#msheet .fmopt').forEach(o=>o.onclick=()=>{const x=near[+o.dataset.i];closeModal();if(curRep!==rep)return;
+    document.querySelectorAll('#msheet .fmopt').forEach(o=>o.onclick=()=>{const x=near[+o.dataset.i];closeModal();if(curRep!==rep)return;setProj(x.layer);
       const el=$('#fLocation');el.value=x.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
       toast(TX('Locatie ingevuld','Location filled in')+': '+x.name);});
   },err=>{b.classList.remove('busy');
@@ -438,7 +445,16 @@ function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinPars
     for(let k=0;k<q.nums.length;k++){const v=p.pp.nums[k];if(v===undefined){lv=k;df=Infinity;break;}const d=Math.abs(v-q.nums[k]);if(d){lv=k;df=d;break;}}
     if(!bq||lv>bq.lv||(lv===bq.lv&&df<bq.df)){bq={lv,df};best=i;}});}
   return {list,best};}
-let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';let MY_POS=null;
+let PIN_LAYER='';let MY_POS=null;
+let projLayers=[];
+function showProj(){const t=document.getElementById('fProjTxt');t.textContent=PIN_LAYER||TX('Kies een project','Choose a project');t.classList.toggle('ph',!PIN_LAYER);}
+function fillProj(layers){if(layers)projLayers=layers;const sel=document.getElementById('fProj');
+  const all=[...projLayers];if(PIN_LAYER&&!all.includes(PIN_LAYER))all.push(PIN_LAYER);
+  sel.innerHTML='<option value="">'+TX('Alle projecten','All projects')+'</option>'+all.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sel.value=PIN_LAYER;showProj();}
+function setProj(n){PIN_LAYER=n||'';if(curRep){curRep.project=PIN_LAYER;save();}localStorage.setItem('inspPinLayer',PIN_LAYER);fillProj();}
+document.getElementById('fProj').onchange=e=>setProj(e.target.value);
+document.getElementById('fProj').onfocus=()=>{loadPins().then(p=>fillProj([...new Set(p.map(x=>x.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})))).catch(()=>{});};
 (function(){const el=document.getElementById('fLocation'),box=document.getElementById('pinSug');let seq=0;
   function hide(){box.hidden=true;box.innerHTML='';}
   async function upd(){const v=el.value.trim();const my=++seq;
@@ -446,7 +462,7 @@ let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';let MY_POS=null;
     if(my!==seq||document.activeElement!==el)return;
     const layers=[...new Set(pins.map(p=>p.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
     if(PIN_LAYER&&!layers.includes(PIN_LAYER))PIN_LAYER='';
-    const chips='<div class="pinchips">'+['',...layers].map(n=>`<button type="button" class="chip${n===PIN_LAYER?' on':''}" data-l="${esc(n)}">${n?esc(n):TX('Alle','All')}</button>`).join('')+'</div>';
+    const chips='';fillProj(layers);
     let body='',r=null,a=0;
     if(MY_POS){const base=PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins;
       let hits=v?pinSearch(base,v).list:base;const nf=pinNumFilter(v);if(nf)hits=hits.filter(nf);
@@ -455,22 +471,18 @@ let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';let MY_POS=null;
       body=list.length?'<div class="pinhint">'+TX('Dichtstbijzijnde punten','Nearest pins')+'</div><div class="pinrows">'+list.map((x,i)=>`<button type="button" class="pin${i===0?' best':''}" data-i="${i}"><span>${esc(x.p.name)}</span><small>${esc(x.p.layer)} \u00B7 ${fmtDist(x.d)}</small></button>`).join('')+'</div>'
         :'<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';
     }else
-    if(!PIN_LAYER&&v.length<2)body='<div class="none">'+TX('Typ om te zoeken, of kies een project','Type to search, or choose a project')+'</div>';
+    if(!PIN_LAYER&&v.length<2)body='<div class="none">'+TX('Typ om te zoeken, of kies eerst een project','Type to search, or choose a project first')+'</div>';
     else{r=pinSearch(PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins,v);
       if(!r.list.length)body='<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';
       else{a=Math.max(0,Math.min(r.best-(v?19:0),r.list.length-40));const rows=r.list.slice(a,a+40);
         body='<div class="pinrows">'+rows.map((p,i)=>`<button type="button" class="pin${v&&a+i===r.best?' best':''}" data-i="${a+i}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('')+'</div>';}}
-    const chipScroll=box.querySelector('.pinchips')?box.querySelector('.pinchips').scrollLeft:null;
     if(v){const own=`<button type="button" class="pinown"><span>${TX('Gebruik wat ik typte','Use what I typed')}</span><b>${esc(v)}</b></button>`;
       body=/class="none"/.test(body)?own+body.replace(TX('Geen punt gevonden','No pin found'),TX('Geen punt gevonden, je eigen tekst blijft staan','No pin found, your own text is kept')):body+own;}
     box.innerHTML=chips+body;box.hidden=false;
     const ob=box.querySelector('.pinown');if(ob)ob.onclick=()=>{el.dispatchEvent(new Event('change'));hide();el.blur();};
-    const cs=box.querySelector('.pinchips');
-    if(chipScroll!==null)cs.scrollLeft=chipScroll;else{const on=cs.querySelector('.on');if(on)cs.scrollLeft=on.offsetLeft-cs.clientWidth/2+on.offsetWidth/2;}
     const bb=box.querySelector('.best');if(bb){const pr=box.querySelector('.pinrows');pr.scrollTop=bb.offsetTop-pr.offsetTop-pr.clientHeight/2+bb.offsetHeight/2;}
     box.querySelectorAll('button').forEach(b=>b.onpointerdown=e=>e.preventDefault());
-    box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{PIN_LAYER=b.dataset.l;localStorage.setItem('inspPinLayer',PIN_LAYER);upd();});
-    box.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{const p=r.list[+b.dataset.i];el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();});
+    box.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{const p=r.list[+b.dataset.i];setProj(p.layer);el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();});
   }
   el.addEventListener('input',e=>{if(e.isTrusted)upd();});
   el.addEventListener('focus',()=>{upd();
@@ -639,6 +651,8 @@ $('#btnBack').onclick=()=>{ if(curRep){saveThumb().then(()=>goReps(curProj));} e
 function renderReport(){
   const r=curRep,cols=TYPES[curType].cols;
   $('#fLocation').value=r.location||'';
+  if(r.project===undefined){r.project=r.location?'':(localStorage.getItem('inspPinLayer')||'');}PIN_LAYER=r.project||'';fillProj();
+  loadPins().then(p=>fillProj([...new Set(p.map(x=>x.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})))).catch(()=>{});
   $('#locClip').hidden=!r.photos['Location'];
   $('#fDate').value=r.date||'';
   showDate(r.date);
