@@ -505,7 +505,7 @@ let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';
     if(!PIN_LAYER&&v.length<2)body='<div class="none">'+T('Typ om te zoeken, of kies een project','Type to search, or choose a project')+'</div>';
     else{r=pinSearch(PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins,v);
       if(!r.list.length)body='<div class="none">'+T('Geen punt gevonden','No pin found')+'</div>';
-      else{a=v?Math.max(0,Math.min(r.best-3,r.list.length-10)):0;const rows=v?r.list.slice(a,a+10):r.list;
+      else{a=Math.max(0,Math.min(r.best-(v?19:0),r.list.length-40));const rows=r.list.slice(a,a+40);
         body='<div class="pinrows">'+rows.map((p,i)=>`<button type="button" class="pin${v&&a+i===r.best?' best':''}" data-i="${a+i}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('')+'</div>';}}
     const chipScroll=box.querySelector('.pinchips')?box.querySelector('.pinchips').scrollLeft:null;
     box.innerHTML=chips+body;box.hidden=false;
