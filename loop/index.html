@@ -80,6 +80,7 @@ button{font:inherit;color:inherit}
 .qbar .qlab{font-size:11.5px;font-weight:600;color:var(--muted);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qchip{border:0;border-radius:999px;padding:9px 15px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
   background:#fff;color:#10151c;box-shadow:0 1px 4px rgba(0,0,0,.12);white-space:nowrap}
+.qids{display:flex;gap:6px;overflow-x:auto;flex:0 1 auto}.qids:empty{display:none}.qids .qchip{padding:9px 11px;white-space:nowrap}
 .qchip.oc{background:#fde8eb;color:#c0344a}
 .pillcam{flex:0 0 auto;border:0;background:transparent;width:38px;height:38px;display:grid;place-items:center;
   color:var(--ink);cursor:pointer;border-radius:11px}
@@ -382,7 +383,7 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 <div class="toast" id="toast"></div>
 <div class="savetip" id="savetip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savetipT"></span></div>
 <div class="done" id="done"><div class="card"><div class="ring" id="doneIc"></div><div class="t" id="doneT"></div><div class="s" id="doneS"></div></div></div>
-<div class="qbar" id="qbar"><span class="qlab" id="qlab"></span><button type="button" class="qchip oc" id="qchip"></button></div>
+<div class="qbar" id="qbar"><span class="qlab" id="qlab"></span><span class="qids" id="qids"></span><button type="button" class="qchip oc" id="qchip"></button></div>
 <div id="a4host"></div>
 
 <script>
@@ -713,7 +714,7 @@ function renderReport(){
       inp.className='cin';
       const fit=()=>{inp.style.fontSize=inp.value.length>7?'11px':'';
         if(kind==='unit')w.classList.toggle('low',lowIns(lp));};
-      inp.oninput=()=>{lp[k]=inp.value;fit();save();};
+      inp.oninput=()=>{lp[k]=inp.value;fit();save();if(k==='id')showIdQuick(inp,lp);};
       inp.onchange=()=>{const v=kind==='text'?inp.value.trim():normVal(inp.value.trim());
         lp[k]=v;inp.value=v;
         if(v===OC&&k==='r'){lp.l=OC;syncRow(inp,lp);}
@@ -772,7 +773,22 @@ function placeQuick(){const q=$('#qbar');if(!q.classList.contains('on'))return;
   const vv=window.visualViewport;const h=q.offsetHeight;
   q.style.top=((vv?vv.offsetTop+vv.height:window.innerHeight)-h)+'px';}
 if(window.visualViewport){visualViewport.addEventListener('resize',placeQuick);visualViewport.addEventListener('scroll',placeQuick);}
+/* Loop ID: type a number N -> chips N.1 Re, N.2 Re, N.1 Li, N.2 Li */
+function showIdQuick(inp,lp){clearTimeout(qT);
+  const m=inp.value.trim().match(/^(\d+)$/),box=$('#qids');
+  if(!m){box.innerHTML='';$('#qbar').classList.remove('on');return;}
+  qInp=inp;const n=m[1];
+  $('#qlab').textContent='Loop ID';$('#qchip').hidden=true;
+  box.innerHTML=[n+'.1 Re',n+'.2 Re',n+'.1 Li',n+'.2 Li'].map(v=>`<button type="button" class="qchip">${v}</button>`).join('');
+  box.querySelectorAll('.qchip').forEach(b=>{
+    b.onpointerdown=e=>e.preventDefault();b.onmousedown=e=>e.preventDefault();
+    b.onclick=()=>{inp.value=lp.id=b.textContent;save();box.innerHTML='';
+      $('#qbar').classList.remove('on');focusNextCell(inp);};
+  });
+  $('#qbar').classList.add('on');placeQuick();setTimeout(placeQuick,350);}
 function showQuick(inp,lp,k,label){clearTimeout(qT);
+  if(k==='id'){showIdQuick(inp,lp);return;}
+  $('#qids').innerHTML='';$('#qchip').hidden=false;
   if(k!=='r'&&k!=='l'){$('#qbar').classList.remove('on');return;}
   qInp=inp;
   const chip=$('#qchip');
