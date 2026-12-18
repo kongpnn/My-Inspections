@@ -497,7 +497,7 @@ $('#btnBack').innerHTML=ic('back',20);
 function goFolders(){curFolder=curRep=null;rememberNav();
   $('#btnBack').style.display='none';$('#barAction').style.display='none';
   $('#barTitle').innerHTML=`<span class="title-ic">${ic('msi',28)}</span>MSI Inspection`;
-  const n=state.folders.length;$('#barSub').textContent=n?plural(n,'folder'):T('Tik op + om een folder toe te voegen','Tap + to add a folder');
+  const n=state.folders.length;$('#barSub').textContent=n?plural(n,'folder'):T('Tik op + voor een nieuw report','Tap + for a new report');
   const g=$('#folderGrid');g.innerHTML='';
   state.folders.forEach(f=>{
     const b=document.createElement('button');b.className='pcard';
@@ -507,8 +507,13 @@ function goFolders(){curFolder=curRep=null;rememberNav();
   });
   sortable(g,'.pcard',state.folders,goFolders);
   const a=document.createElement('button');a.className='addcard';a.innerHTML='<span>+</span>';a.setAttribute('aria-label',T('Nieuwe folder','New folder'));
-  a.onclick=()=>ask(T('Nieuwe folder','New folder'),T('Hoe heet dit project?','What is this project called?'),T('bv. A12','e.g. A12'),'',nm=>{
-    if(!nm)return;state.folders.push({id:uid(),name:nm,reports:[]});save();goFolders();toast(T('Folder aangemaakt','Folder created'));});
+  a.setAttribute('aria-label',T('Nieuw report','New report'));
+  // + opens a new report straight away; it goes in today's folder (made on the first report of the day)
+  a.onclick=()=>{const day=nlDate(today());let f=state.folders.find(x=>x.name===day);
+    if(!f){f={id:uid(),name:day,reports:[]};state.folders.push(f);}
+    const r={id:uid(),name:'',location:'',date:today(),notes:'',photos:[],ref:refCol(),cols:[],thumb:''};
+    f.reports.push(r);curFolder=f;save();goRep(r);
+    $('#fLoc').focus();};   // inside the same tap, so the iPhone keyboard opens right away
   g.appendChild(a);
   $('#folderHint').textContent=n>1?T('Houd een folder ingedrukt om te verslepen','Press and hold a folder to move it'):'';
   show('vFolders');

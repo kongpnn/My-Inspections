@@ -400,7 +400,7 @@ function rememberNav(){state.nav={t:curType,p:curProj&&curProj.id,r:curRep&&curR
 function goProjs(k){curType=k;curProj=curRep=null;rememberNav();
   $('#btnBack').style.display = (k===HOME_TYPE)?'none':'';
   $('#barTitle').innerHTML=`<span class="title-ic">${ic(TYPES[k].icon,28)}</span>${esc(TYPES[k].name)}`;
-  const n=state.types[k].length;$('#barSub').textContent=n?n+TX(n>1?' mappen':' map',n>1?' folders':' folder'):TX('Tik op + om een map toe te voegen','Tap + to add a folder');
+  const n=state.types[k].length;$('#barSub').textContent=n?n+TX(n>1?' mappen':' map',n>1?' folders':' folder'):TX('Tik op + voor een nieuw rapport','Tap + for a new report');
   $('#barAction').style.display='none';
   const g=$('#projGrid');g.innerHTML='';
   state.types[k].forEach(p=>{
@@ -411,8 +411,14 @@ function goProjs(k){curType=k;curProj=curRep=null;rememberNav();
   });
   sortable(g,'.pcard',state.types[k],()=>goProjs(k));
   const a=document.createElement('button');a.className='addcard';a.innerHTML='<span>+</span>';
-  a.onclick=()=>ask(TX('Nieuwe map','New folder'),TX('Hoe heet dit project?','What is this project called?'),TX('bv. Locatie A — RW12','e.g. Location A — RW12'),'',nm=>{
-    if(!nm)return;state.types[k].push({id:uid(),name:nm,reports:[]});save();goProjs(k);toast(TX('Map aangemaakt','Folder created'));});
+  a.setAttribute('aria-label',TX('Nieuw rapport','New report'));
+  // + opens a new report straight away; it goes in today's folder (made on the first report of the day)
+  a.onclick=()=>{const d=new Date().toISOString().slice(0,10),day=d.split('-').reverse().join('-');
+    let p=state.types[k].find(x=>x.name===day);
+    if(!p){p={id:uid(),name:day,reports:[]};state.types[k].push(p);}
+    const r={id:uid(),location:'',date:d,notes:'',loops:[],photos:{},thumb:''};
+    p.reports.push(r);curType=k;curProj=p;save();goRep(r);
+    $('#fLocation').focus();};   // inside the same tap, so the iPhone keyboard opens right away
   g.appendChild(a);show('vProj');
 }
 /* press and hold a card, then drag it to a new place */
