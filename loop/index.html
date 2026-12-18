@@ -276,6 +276,34 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .at-home .bar h1{font-size:26px;letter-spacing:-.6px}
 .at-home .bar h1 .title-ic{vertical-align:-10px;margin-right:12px}
 .at-home .bar h1 .title-ic svg{width:40px!important;height:40px!important}
+.field{position:relative}
+.pinsug{position:absolute;left:0;width:calc(100vw - 44px);max-width:560px;top:calc(100% + 6px);z-index:40;background:color-mix(in srgb,var(--sun) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 0 0 1px var(--line);padding:6px}
+.pinsug[hidden]{display:none}
+.pinchips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.pinchips::-webkit-scrollbar{display:none}
+.pinchips .chip{flex:none;border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);background:rgba(127,127,127,.16);cursor:pointer}
+.pinchips .chip.on{background:var(--blue);color:var(--sun)}
+.pinrows{max-height:290px;overflow:auto}
+.pinsug .pin{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;padding:9px 12px;border-radius:11px;cursor:pointer}
+.pinsug .pin small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pinsug .pin.best{background:rgba(127,127,127,.2)}
+.pinsug .pinhint{padding:0 12px 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.pinsug .pinown{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px;border:0;border-radius:11px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;color:var(--ink);background:rgba(127,127,127,.12);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.pinsug .pinown span{font-size:12.5px;font-weight:700;color:var(--blue)}
+.pinsug .pinown b{font-size:15.5px;font-weight:800}
+.pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px;font-weight:600}
+.fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
+.fmopt b{display:block;font-size:15.5px}
+.pill.proj{position:relative;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:16px}
+.pill.proj span#fProjTxt{flex:1;padding:13px 0}
+.pill.proj span#fProjTxt.ph{color:#aeb7c4;font-weight:400}
+.pill.proj .chev{color:var(--muted);display:flex;margin-left:8px}
+.pill.proj select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.findme{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);color:var(--blue);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.findme[hidden]{display:none}
+.findme:active{box-shadow:var(--sh-in)}
+.findme.busy svg{animation:fmspin 1s linear infinite}
+@keyframes fmspin{to{transform:rotate(360deg)}}
 .bgear{display:none;width:40px;height:40px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);
   color:var(--ink);place-items:center;cursor:pointer;flex:none;padding:0}
 .at-home .bgear{display:grid}
@@ -292,6 +320,8 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .bthemes .sw{width:18px;height:18px;border-radius:999px;border:1px solid var(--line);flex:none}
 .bthemes button[aria-checked="true"]::after{content:"\2713";margin-left:auto}
 .bthemes .hl{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.bthemes .fi{width:18px;height:18px;display:grid;place-items:center;flex:none;color:var(--blue)}
+.bthemes button[data-act]{font-weight:600}
 .bthemes .lc{width:22px;height:18px;border-radius:5px;border:1px solid var(--line);font-size:9.5px;font-weight:700;display:grid;place-items:center;flex:none;color:var(--muted)}
 .bthemes{max-height:calc(100vh - 90px);overflow:auto}
 </style>
@@ -300,7 +330,7 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 
 <div class="bar">
   <button class="back" id="btnBack" style="display:none">‹</button>
-  <div style="flex:1;min-width:0"><h1 id="barTitle">Loop Inspection</h1><div class="sub" id="barSub" data-en="Loading…">Laden…</div></div>
+  <div style="flex:1;min-width:0"><h1 id="barTitle">Loop Inspection</h1><div class="sub" id="barSub" data-en="Loading…">Laden…</div><button type="button" class="findme" id="findMe" hidden aria-label="Vind mij: locatie invullen" title="Vind mij" data-en-aria="Find me: fill in the location"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span data-en="Find me">Vind mij</span></button></div>
   <button type="button" class="bgear" id="barGear" aria-label="Instellingen" title="Instellingen" data-en-aria="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <button class="btn btn-soft" id="barAction" style="display:none"></button>
 </div>
@@ -310,8 +340,10 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
   <div class="view" id="vReps"><div class="grid" id="repGrid"></div></div>
 
   <div class="view" id="vRep">
+    <div class="field" style="margin-bottom:14px"><div class="flab">Project</div>
+      <label class="pill proj"><span id="fProjTxt"></span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><select id="fProj" aria-label="Project"></select></label></div>
     <div class="frow">
-      <div class="field" style="flex:2"><div class="flab" data-en="Location">Locatie</div><label class="pill inp"><input id="fLocation" placeholder="typ hier" data-en-ph="type here" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><span class="clip" id="locClip" hidden></span><button type="button" class="pillcam" id="locCam" aria-label="Scannen of foto kiezen" title="Scannen of foto kiezen" data-en-aria="Scan or choose a photo"></button></label></div>
+      <div class="field" style="flex:2"><div class="flab" data-en="Location">Locatie</div><label class="pill inp"><input id="fLocation" placeholder="typ hier" data-en-ph="type here" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><span class="clip" id="locClip" hidden></span><button type="button" class="pillcam" id="locCam" aria-label="Scannen of foto kiezen" title="Scannen of foto kiezen" data-en-aria="Scan or choose a photo"></button></label><div class="pinsug" id="pinSug" hidden></div></div>
       <div class="field"><div class="flab" data-en="Date">Datum</div><label class="pill inp dpill"><span id="fDateTxt" class="ph">tik om te kiezen</span><input type="date" id="fDate" aria-label="Datum" data-en-aria="Date"></label></div>
     </div>
     <div class="field"><div class="flab" data-en="Note">Notitie</div><label class="pill inp"><input id="fNotes" placeholder="typ een notitie" data-en-ph="type a note" autocomplete="off" enterkeyhint="done"><button type="button" class="pillcam" id="notesCam" aria-label="Foto bij de notitie" title="Foto bij de notitie" data-en-aria="Photo for the note"></button></label></div>
@@ -348,6 +380,118 @@ const COLN={id:'Loop ID',r:'Loop resistance \u03a9',l:'Loop inductance \u00b5H',
 const colLab=c=>TX(c[1],COLN[c[0]]||c[1]);
 const rowsTxt=n=>TX(n+' rij'+(n===1?'':'en'),n+' row'+(n===1?'':'s'));
 const ttl=t=>t==='Locatie'?TX('Locatie','Location'):t;
+/* new folder: from the gear menu (+ on the home screen opens a new report) */
+/* ---- Find me: GPS -> the 20 nearest pins of My Maps Projects (not PZH, DRIP or Cam layers); tap one to fill Locatie ---- */
+const MAPS='../../My-Maps-Projects/Maps/';
+const MAPS_FALLBACK=['A4','A12','A13','A15','A16','A20','A29','A38','N11','N15','PvB','S102','VRI TDI'];
+const SKIP_LAYER=/pzh|drip|cam/i;
+let pinsP=null;
+function loadPins(){if(pinsP)return pinsP;
+  pinsP=(async()=>{let names=[];
+    try{const r=await fetch(MAPS+'list.txt',{cache:'no-store'});if(r.ok)names=(await r.text()).split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')).map(x=>x.replace(/\.kml$/i,''));}catch(e){}
+    if(!names.length)names=MAPS_FALLBACK;
+    names=[...new Set(names)].filter(n=>!SKIP_LAYER.test(n));
+    const out=[];
+    await Promise.all(names.map(async n=>{try{const r=await fetch(MAPS+'geojson/'+encodeURIComponent(n)+'.geojson');if(!r.ok)return;
+      const g=await r.json();(g.features||[]).forEach(f=>{const c=f.geometry&&f.geometry.type==='Point'&&f.geometry.coordinates;const nm=f.properties&&f.properties.name;
+        if(c&&nm)out.push({name:String(nm).trim(),layer:n,lat:c[1],lon:c[0]});});}catch(e){}}));
+    if(!out.length){pinsP=null;throw new Error('nopins');}
+    return out;})();
+  return pinsP;}
+function distM(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R;}
+function fmtDist(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';}
+document.getElementById('findMe').onclick=()=>{const b=document.getElementById('findMe');if(b.classList.contains('busy')||!curRep)return;
+  if(!navigator.geolocation){toast(TX('Locatie wordt niet ondersteund','Location is not supported'));return;}
+  b.classList.add('busy');const rep=curRep;
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const lat=p.coords.latitude,lon=p.coords.longitude;let pins;
+    try{pins=await loadPins();}catch(e){b.classList.remove('busy');toast(TX('Kaartpunten niet geladen, probeer opnieuw','Map pins could not be loaded, try again'));return;}
+    b.classList.remove('busy');if(curRep!==rep)return;
+    const near=pins.filter(x=>!PIN_LAYER||x.layer===PIN_LAYER).map(x=>Object.assign({d:distM(lat,lon,x.lat,x.lon)},x)).sort((x,y)=>x.d-y.d).slice(0,20);
+    modal(`<h3>${TX('Dichtstbijzijnde punten','Nearest pins')}</h3><p class="sh">${TX('Kies een punt voor de locatie','Choose a pin for the location')}${PIN_LAYER?' \u00B7 '+esc(PIN_LAYER):''}</p>
+      <div class="fmlist">${near.map((x,i)=>`<button class="opt fmopt" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(x.layer)} \u00B7 ${fmtDist(x.d)}</small></span></button>`).join('')}</div>`);
+    document.querySelectorAll('#msheet .fmopt').forEach(o=>o.onclick=()=>{const x=near[+o.dataset.i];closeModal();if(curRep!==rep)return;setProj(x.layer);
+      const el=$('#fLocation');el.value=x.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
+      toast(TX('Locatie ingevuld','Location filled in')+': '+x.name);});
+  },err=>{b.classList.remove('busy');
+    toast(err&&err.code===1?TX('Geef toegang tot je locatie','Please allow location access'):TX('Locatie niet gevonden, probeer opnieuw','Location not found, try again'));
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+};
+/* ---- Locatie search: the same matching as the My Maps search box (prefix A12 / number 24.060 / words like Re, WKS) ---- */
+function pinParse(raw){const t=String(raw==null?'':raw).trim();const m=t.match(/^([A-Za-z]+)(\d*)/);let prefix='',rest=t;
+  if(m){prefix=(m[1]+(m[2]||'')).toUpperCase();rest=t.slice(m[0].length);}
+  const hunt=rest.replace(/[A-Za-z]+\d+/g,' ');const nums=[];const tk=hunt.match(/(\d+)(?:[.,](\d+))?/);
+  if(tk){nums.push(parseInt(tk[1],10));if(tk[2]!==undefined)nums.push(parseInt((tk[2]+'000').slice(0,3),10));}
+  return {prefix,nums};}
+function pinNumTok(t){return String(t||'').replace(/^\s*[A-Za-z]+\d*/,'').replace(/[A-Za-z]+\d+/g,' ').match(/(\d+)(?:([.,])(\d*))?/);}
+/* typed "24" keeps 24.x, 240.x ...; "24,0" keeps 24,0xx only */
+function pinNumFilter(v){const m=pinNumTok(v);if(!m)return null;const maj=m[1],sep=!!m[2],min=m[3]||'';
+  return p=>{const n=pinNumTok(p.name);if(!n)return false;return sep?(+n[1]===+maj&&(n[3]||'').startsWith(min)):n[1].startsWith(maj);};}
+function cmpNums(a,b){const n=Math.max(a.length,b.length);for(let i=0;i<n;i++){const x=a[i]===undefined?-Infinity:a[i],y=b[i]===undefined?-Infinity:b[i];if(x!==y)return x-y;}return 0;}
+function pinPrep(p){if(!p.pp){p.pp=pinParse(p.name);p.lk=p.layer.toUpperCase().replace(/\s+/g,'');p.lp=pinParse(p.layer).prefix;}return p;}
+function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinParse(cl);
+  const pm=cl.match(/^([A-Za-z]+)(\d*)/);const after=pm?cl.slice(pm[0].length):cl;const exact=(!!pm&&/^[\s.,_\-]/.test(after))||q.nums.length>0;
+  let rest=cl;if(q.prefix)rest=rest.replace(new RegExp('^\\s*'+q.prefix,'i'),'');
+  let words=rest.toUpperCase().split(/[^A-Z0-9']+/).map(t=>t.replace(/^\d+(?:[.,]\d+)?/,'')).filter(t=>t&&/[A-Z]/.test(t));
+  let prefix=q.prefix;
+  if(prefix&&!pins.some(p=>p.pp.prefix.indexOf(prefix)===0||p.lk.indexOf(prefix)===0||(p.lp&&p.lp.indexOf(prefix)===0))){words=words.concat([prefix]);prefix='';}
+  const list=pins.filter(p=>{const up=p.name.toUpperCase();for(const w of words)if(up.indexOf(w)===-1)return false;
+    if(!prefix)return true;if(exact)return p.pp.prefix===prefix||p.lk===prefix||p.lp===prefix;
+    return p.pp.prefix.indexOf(prefix)===0||p.lk.indexOf(prefix)===0||p.lp.indexOf(prefix)===0;});
+  list.sort((a,b)=>{const an=a.pp.nums,bn=b.pp.nums;if(!an.length&&bn.length)return 1;if(!bn.length&&an.length)return -1;
+    const c=cmpNums(an,bn);if(c)return c;if(a.pp.prefix!==b.pp.prefix)return a.pp.prefix<b.pp.prefix?-1:1;return a.name.localeCompare(b.name);});
+  let best=0;
+  if(q.nums.length){let bq=null;list.forEach((p,i)=>{let lv=q.nums.length,df=0;
+    for(let k=0;k<q.nums.length;k++){const v=p.pp.nums[k];if(v===undefined){lv=k;df=Infinity;break;}const d=Math.abs(v-q.nums[k]);if(d){lv=k;df=d;break;}}
+    if(!bq||lv>bq.lv||(lv===bq.lv&&df<bq.df)){bq={lv,df};best=i;}});}
+  return {list,best};}
+let PIN_LAYER='';let MY_POS=null;
+let projLayers=[];
+function showProj(){const t=document.getElementById('fProjTxt');t.textContent=PIN_LAYER||TX('Kies een project','Choose a project');t.classList.toggle('ph',!PIN_LAYER);}
+function fillProj(layers){if(layers)projLayers=layers;const sel=document.getElementById('fProj');
+  const all=[...projLayers];if(PIN_LAYER&&!all.includes(PIN_LAYER))all.push(PIN_LAYER);
+  sel.innerHTML='<option value="">'+TX('Alle projecten','All projects')+'</option>'+all.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sel.value=PIN_LAYER;showProj();}
+function setProj(n){PIN_LAYER=n||'';if(curRep){curRep.project=PIN_LAYER;save();}localStorage.setItem('inspPinLayer',PIN_LAYER);fillProj();}
+document.getElementById('fProj').onchange=e=>setProj(e.target.value);
+document.getElementById('fProj').onfocus=()=>{loadPins().then(p=>fillProj([...new Set(p.map(x=>x.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})))).catch(()=>{});};
+(function(){const el=document.getElementById('fLocation'),box=document.getElementById('pinSug');let seq=0;
+  function hide(){box.hidden=true;box.innerHTML='';}
+  async function upd(){const v=el.value.trim();const my=++seq;
+    let pins;try{pins=(await loadPins()).map(pinPrep);}catch(e){hide();return;}
+    if(my!==seq||document.activeElement!==el)return;
+    const layers=[...new Set(pins.map(p=>p.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
+    if(PIN_LAYER&&!layers.includes(PIN_LAYER))PIN_LAYER='';
+    const chips='';fillProj(layers);
+    let body='',r=null,a=0;
+    if(MY_POS){const base=PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins;
+      let hits=v?pinSearch(base,v).list:base;const nf=pinNumFilter(v);if(nf)hits=hits.filter(nf);
+      const list=hits.map(p=>({p,d:distM(MY_POS.lat,MY_POS.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d).slice(0,40);
+      r={list:list.map(x=>x.p)};
+      body=list.length?'<div class="pinhint">'+TX('Dichtstbijzijnde punten','Nearest pins')+'</div><div class="pinrows">'+list.map((x,i)=>`<button type="button" class="pin${i===0?' best':''}" data-i="${i}"><span>${esc(x.p.name)}</span><small>${esc(x.p.layer)} \u00B7 ${fmtDist(x.d)}</small></button>`).join('')+'</div>'
+        :'<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';
+    }else
+    if(!PIN_LAYER&&v.length<2)body='<div class="none">'+TX('Typ om te zoeken, of kies eerst een project','Type to search, or choose a project first')+'</div>';
+    else{r=pinSearch(PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins,v);
+      if(!r.list.length)body='<div class="none">'+TX('Geen punt gevonden','No pin found')+'</div>';
+      else{a=Math.max(0,Math.min(r.best-(v?19:0),r.list.length-40));const rows=r.list.slice(a,a+40);
+        body='<div class="pinrows">'+rows.map((p,i)=>`<button type="button" class="pin${v&&a+i===r.best?' best':''}" data-i="${a+i}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('')+'</div>';}}
+    if(v){const own=`<button type="button" class="pinown"><span>${TX('Gebruik wat ik typte','Use what I typed')}</span><b>${esc(v)}</b></button>`;
+      body=/class="none"/.test(body)?own+body.replace(TX('Geen punt gevonden','No pin found'),TX('Geen punt gevonden, je eigen tekst blijft staan','No pin found, your own text is kept')):body+own;}
+    box.innerHTML=chips+body;box.hidden=false;
+    const ob=box.querySelector('.pinown');if(ob)ob.onclick=()=>{el.dispatchEvent(new Event('change'));hide();el.blur();};
+    const bb=box.querySelector('.best');if(bb){const pr=box.querySelector('.pinrows');pr.scrollTop=bb.offsetTop-pr.offsetTop-pr.clientHeight/2+bb.offsetHeight/2;}
+    box.querySelectorAll('button').forEach(b=>b.onpointerdown=e=>e.preventDefault());
+    box.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{const p=r.list[+b.dataset.i];setProj(p.layer);el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();});
+  }
+  el.addEventListener('input',e=>{if(e.isTrusted)upd();});
+  el.addEventListener('focus',()=>{upd();
+    if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{MY_POS={lat:p.coords.latitude,lon:p.coords.longitude};if(document.activeElement===el)upd();},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});});
+  el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el)hide();},150));
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+})();
+function newFolder(){const k=curType||HOME_TYPE;ask(TX('Nieuwe map','New folder'),TX('Hoe heet dit project?','What is this project called?'),TX('bv. Locatie A — RW12','e.g. Location A — RW12'),'',nm=>{
+  if(!nm)return;state.types[k].push({id:uid(),name:nm,reports:[]});save();goProjs(k);toast(TX('Map aangemaakt','Folder created'));});}
 /* ===================== icons ===================== */
 const ICON={
  share:'<path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/><path d="M4 13v4.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"/>',
@@ -394,13 +538,13 @@ const HOME_TYPE='loop';
 
 /* ===================== navigation ===================== */
 let curType=null,curProj=null,curRep=null;
-function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('#'+v).classList.add('on');window.scrollTo(0,0);}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('#'+v).classList.add('on');const rp=v==='vRep';$('#barTitle').hidden=rp;$('#barSub').hidden=rp;$('#findMe').hidden=!rp;window.scrollTo(0,0);}
 
 function rememberNav(){state.nav={t:curType,p:curProj&&curProj.id,r:curRep&&curRep.id};save();}
 function goProjs(k){curType=k;curProj=curRep=null;rememberNav();
   $('#btnBack').style.display = (k===HOME_TYPE)?'none':'';
   $('#barTitle').innerHTML=`<span class="title-ic">${ic(TYPES[k].icon,28)}</span>${esc(TYPES[k].name)}`;
-  const n=state.types[k].length;$('#barSub').textContent=n?n+TX(n>1?' mappen':' map',n>1?' folders':' folder'):TX('Tik op + om een map toe te voegen','Tap + to add a folder');
+  const n=state.types[k].length;$('#barSub').textContent=n?n+TX(n>1?' mappen':' map',n>1?' folders':' folder'):TX('Tik op + voor een nieuw rapport','Tap + for a new report');
   $('#barAction').style.display='none';
   const g=$('#projGrid');g.innerHTML='';
   state.types[k].forEach(p=>{
@@ -411,8 +555,14 @@ function goProjs(k){curType=k;curProj=curRep=null;rememberNav();
   });
   sortable(g,'.pcard',state.types[k],()=>goProjs(k));
   const a=document.createElement('button');a.className='addcard';a.innerHTML='<span>+</span>';
-  a.onclick=()=>ask(TX('Nieuwe map','New folder'),TX('Hoe heet dit project?','What is this project called?'),TX('bv. Locatie A — RW12','e.g. Location A — RW12'),'',nm=>{
-    if(!nm)return;state.types[k].push({id:uid(),name:nm,reports:[]});save();goProjs(k);toast(TX('Map aangemaakt','Folder created'));});
+  a.setAttribute('aria-label',TX('Nieuw rapport','New report'));
+  // + opens a new report straight away; it goes in today's folder (made on the first report of the day)
+  a.onclick=()=>{const d=new Date().toISOString().slice(0,10),day=d.split('-').reverse().join('-');
+    let p=state.types[k].find(x=>x.name===day);
+    if(!p){p={id:uid(),name:day,reports:[]};state.types[k].push(p);}
+    const r={id:uid(),location:'',date:d,notes:'',loops:[],photos:{},thumb:''};
+    p.reports.push(r);curType=k;curProj=p;save();goRep(r);
+    $('#fLocation').focus();};   // inside the same tap, so the iPhone keyboard opens right away
   g.appendChild(a);show('vProj');
 }
 /* press and hold a card, then drag it to a new place */
@@ -486,7 +636,8 @@ function goReps(p){curProj=p;curRep=null;rememberNav();
     $('#fLocation').focus();};
   g.appendChild(a);show('vReps');
 }
-function goRep(r){curRep=r;rememberNav();
+function goRep(r){if(r.name){if(!r.location)r.location=r.name;r.name='';save();}
+  curRep=r;rememberNav();
   $('#btnBack').style.display='';$('#barTitle').textContent=r.name||TX(TYPES[curType].title,'Loop Report');$('#barSub').textContent=curProj.name;
   $('#barAction').style.display='';$('#barAction').textContent='\u2022\u2022\u2022';
   $('#barAction').onclick=()=>reportMenu(r);
@@ -500,6 +651,8 @@ $('#btnBack').onclick=()=>{ if(curRep){saveThumb().then(()=>goReps(curProj));} e
 function renderReport(){
   const r=curRep,cols=TYPES[curType].cols;
   $('#fLocation').value=r.location||'';
+  if(r.project===undefined){r.project=r.location?'':(localStorage.getItem('inspPinLayer')||'');}PIN_LAYER=r.project||'';fillProj();
+  loadPins().then(p=>fillProj([...new Set(p.map(x=>x.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})))).catch(()=>{});
   $('#locClip').hidden=!r.photos['Location'];
   $('#fDate').value=r.date||'';
   showDate(r.date);
@@ -1141,8 +1294,8 @@ function reportMenu(r,keep){
     <button class="opt even" id="tDel" style="color:#d2495c"><span class="ic">${ic('trash')}</span><span>${TX('Report verwijderen','Delete report')}</span></button>`);
   $('#tShare').onclick=()=>outMenu('share');
   // the name is used for the shared files; empty = Locatie + datum as before
-  $('#tRen').onclick=()=>ask(TX('Bestandsnaam wijzigen','Rename file'),TX('Naam van de bestanden bij delen (leeg = locatie + datum)','Name of the shared files (empty = location + date)'),stem(),r.name||'',nm=>{
-    r.name=nm||'';save();shareKit=null;goRep(r);toast(nm?TX('Bestandsnaam gewijzigd','File name changed'):TX('Standaardnaam hersteld','Default name restored'));});
+  $('#tRen').onclick=()=>ask(TX('Bestandsnaam wijzigen','Rename file'),TX('Bestandsnaam = locatie','File name = location'),'',r.location||'',nm=>{
+    if(!nm)return;r.location=nm.trim();r.name='';save();shareKit=null;goRep(r);toast(TX('Bestandsnaam gewijzigd','File name changed'));});
   $('#tDel').onclick=()=>confirmBox(TX('Report verwijderen','Delete report'),
     `${esc(nm)} \u00B7 ${rowsTxt(r.loops.length)} ${TX('en alle foto\u2019s erin.','and all photos in it.')}`,
     TX('Report verwijderen','Delete report'),()=>{curProj.reports=curProj.reports.filter(x=>x.id!==r.id);save();goReps(curProj);});
@@ -1187,7 +1340,8 @@ load().then(()=>{
 <a id="bamboe-home" href="../" title="Inspections" aria-label="Inspections"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5M5.5 9.5V20h13V9.5"/></svg></a>
 
 <div class="bthemes" id="barThemes" role="menu" aria-label="Thema" hidden>
-  <div class="h" data-en="THEME">THEMA</div>
+  <button type="button" role="menuitem" data-act="newfolder"><span class="fi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h3.4l2 2.4h8.2a1.7 1.7 0 0 1 1.7 1.7v8.2a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><path d="M12 11v5M9.5 13.5h5"/></svg></span><span data-en="New folder">Nieuwe map</span></button>
+  <div class="h hl" data-en="THEME">THEMA</div>
   <button type="button" role="menuitemradio" data-theme="auto"><span class="sw" style="background:linear-gradient(135deg,#eef0f4 50%,#1c1e20 50%)"></span><span data-en="Automatic">Automatisch</span></button>
   <button type="button" role="menuitemradio" data-theme="light"><span class="sw" style="background:#eef0f4"></span><span data-en="Light">Licht</span></button>
   <button type="button" role="menuitemradio" data-theme="dark"><span class="sw" style="background:#1c1e20"></span><span data-en="Dark">Donker</span></button>
@@ -1213,6 +1367,7 @@ load().then(()=>{
   menu.addEventListener('click', function (e) {
     e.stopPropagation();
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'newfolder') { open(false); newFolder(); return; }
     if (b.dataset.lang) {  // language: shared with the home page; reload so every text follows
       try { localStorage.setItem('bamboe-lang', b.dataset.lang); } catch (err) {}
       if (b.dataset.lang !== LANG) location.reload(); else open(false);
