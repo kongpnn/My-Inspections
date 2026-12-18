@@ -342,6 +342,7 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
 .pinsug .pin{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;padding:9px 12px;border-radius:11px;cursor:pointer}
 .pinsug .pin small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
 .pinsug .pin.best{background:rgba(127,127,127,.2)}
+.pinsug .pinhint{padding:0 12px 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px;font-weight:600}
 .fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
 .fmopt b{display:block;font-size:15.5px}
@@ -474,6 +475,10 @@ function pinParse(raw){const t=String(raw==null?'':raw).trim();const m=t.match(/
   const hunt=rest.replace(/[A-Za-z]+\d+/g,' ');const nums=[];const tk=hunt.match(/(\d+)(?:[.,](\d+))?/);
   if(tk){nums.push(parseInt(tk[1],10));if(tk[2]!==undefined)nums.push(parseInt((tk[2]+'000').slice(0,3),10));}
   return {prefix,nums};}
+function pinNumTok(t){return String(t||'').replace(/^\s*[A-Za-z]+\d*/,'').replace(/[A-Za-z]+\d+/g,' ').match(/(\d+)(?:([.,])(\d*))?/);}
+/* typed "24" keeps 24.x, 240.x ...; "24,0" keeps 24,0xx only */
+function pinNumFilter(v){const m=pinNumTok(v);if(!m)return null;const maj=m[1],sep=!!m[2],min=m[3]||'';
+  return p=>{const n=pinNumTok(p.name);if(!n)return false;return sep?(+n[1]===+maj&&(n[3]||'').startsWith(min)):n[1].startsWith(maj);};}
 function cmpNums(a,b){const n=Math.max(a.length,b.length);for(let i=0;i<n;i++){const x=a[i]===undefined?-Infinity:a[i],y=b[i]===undefined?-Infinity:b[i];if(x!==y)return x-y;}return 0;}
 function pinPrep(p){if(!p.pp){p.pp=pinParse(p.name);p.lk=p.layer.toUpperCase().replace(/\s+/g,'');p.lp=pinParse(p.layer).prefix;}return p;}
 function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinParse(cl);
@@ -492,7 +497,7 @@ function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinPars
     for(let k=0;k<q.nums.length;k++){const v=p.pp.nums[k];if(v===undefined){lv=k;df=Infinity;break;}const d=Math.abs(v-q.nums[k]);if(d){lv=k;df=d;break;}}
     if(!bq||lv>bq.lv||(lv===bq.lv&&df<bq.df)){bq={lv,df};best=i;}});}
   return {list,best};}
-let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';
+let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';let MY_POS=null;
 (function(){const el=document.getElementById('fLoc'),box=document.getElementById('pinSug');let seq=0;
   function hide(){box.hidden=true;box.innerHTML='';}
   async function upd(){const v=el.value.trim();const my=++seq;
@@ -502,6 +507,13 @@ let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';
     if(PIN_LAYER&&!layers.includes(PIN_LAYER))PIN_LAYER='';
     const chips='<div class="pinchips">'+['',...layers].map(n=>`<button type="button" class="chip${n===PIN_LAYER?' on':''}" data-l="${esc(n)}">${n?esc(n):T('Alle','All')}</button>`).join('')+'</div>';
     let body='',r=null,a=0;
+    if(MY_POS){const base=PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins;
+      let hits=v?pinSearch(base,v).list:base;const nf=pinNumFilter(v);if(nf)hits=hits.filter(nf);
+      const list=hits.map(p=>({p,d:distM(MY_POS.lat,MY_POS.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d).slice(0,40);
+      r={list:list.map(x=>x.p)};
+      body=list.length?'<div class="pinhint">'+T('Dichtstbijzijnde punten','Nearest pins')+'</div><div class="pinrows">'+list.map((x,i)=>`<button type="button" class="pin${i===0?' best':''}" data-i="${i}"><span>${esc(x.p.name)}</span><small>${esc(x.p.layer)} \u00B7 ${fmtDist(x.d)}</small></button>`).join('')+'</div>'
+        :'<div class="none">'+T('Geen punt gevonden','No pin found')+'</div>';
+    }else
     if(!PIN_LAYER&&v.length<2)body='<div class="none">'+T('Typ om te zoeken, of kies een project','Type to search, or choose a project')+'</div>';
     else{r=pinSearch(PIN_LAYER?pins.filter(p=>p.layer===PIN_LAYER):pins,v);
       if(!r.list.length)body='<div class="none">'+T('Geen punt gevonden','No pin found')+'</div>';
@@ -517,7 +529,8 @@ let PIN_LAYER=localStorage.getItem('inspPinLayer')||'';
     box.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{const p=r.list[+b.dataset.i];el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();});
   }
   el.addEventListener('input',e=>{if(e.isTrusted)upd();});
-  el.addEventListener('focus',()=>{upd();});
+  el.addEventListener('focus',()=>{upd();
+    if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{MY_POS={lat:p.coords.latitude,lon:p.coords.longitude};if(document.activeElement===el)upd();},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});});
   el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el)hide();},150));
   el.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
 })();
