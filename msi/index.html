@@ -199,6 +199,11 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(18px);background:#10151c;color:#fff;
   padding:12px 18px;border-radius:14px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:100002;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.savetip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%) translateY(-8px);
+  background:var(--green);color:#fff;padding:7px 14px 7px 11px;border-radius:999px;font-size:12.5px;font-weight:600;
+  display:flex;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:.22s;z-index:100004;
+  box-shadow:0 8px 20px rgba(16,21,28,.22)}
+.savetip.on{opacity:1;transform:translateX(-50%)}
 /* confirmation after the share sheet closes */
 .done{position:fixed;inset:0;z-index:100003;display:none;align-items:center;justify-content:center;pointer-events:none}
 .done.on{display:flex}
@@ -427,6 +432,7 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
 <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="fileLib" accept="image/*" multiple style="display:none">
 <div class="toast" id="toast"></div>
+<div class="savetip" id="savetip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savetipT"></span></div>
 <div class="done" id="done"><div class="card"><div class="ring" id="doneIc"></div><div class="t" id="doneT"></div><div class="s" id="doneS"></div></div></div>
 <div class="qbar" id="qbar"><span class="qlab" id="qlab"></span>
   <button type="button" class="qchip" id="qOL">OL</button></div>
@@ -632,7 +638,9 @@ async function load(){try{const db=await idb();
   if(v&&Array.isArray(v.folders))state=v;}catch(e){}}
 let sT;function save(){clearTimeout(sT);sT=setTimeout(saveNow,250);}
 async function saveNow(){clearTimeout(sT);try{const db=await idb();
-  db.transaction('kv','readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(state)),'state');}catch(e){toast(T('Opslaan mislukt: ','Saving failed: ')+e.message);}}
+  const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(JSON.parse(JSON.stringify(state)),'state');
+  tx.oncomplete=()=>saved();  /* confirmation on every save */
+  tx.onerror=()=>toast(T('Opslaan mislukt','Saving failed'));}catch(e){toast(T('Opslaan mislukt: ','Saving failed: ')+e.message);}}
 window.addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
 
@@ -642,6 +650,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function nlDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-');return `${d}-${m}-${y}`;}
+let svT;function saved(m){const e=$('#savetip');$('#savetipT').textContent=m||T('Opgeslagen','Saved');
+  e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(svT);svT=setTimeout(()=>e.classList.remove('on'),1400);}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 
 /* ===================== navigation ===================== */
@@ -1095,7 +1105,7 @@ async function sendOut(which){
   const what={prevImgs:T('Rapport als foto','Report as image'),prevPdf:T('Rapport als PDF','Report as PDF'),allImgs:T('Rapport + ','Report + ')+fs,allPdf:T('Alles als PDF','All as PDF')}[which];
   if(navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files,title:stem()});
-      done(true,T('Klaar','Done'),what+' \u00B7 '+(files.length>1?files.length+T(' bestanden',' files'):files[0].name));}
+      done(true,T('Gedeeld','Shared'),what+' \u00B7 '+(files.length>1?files.length+T(' bestanden',' files'):files[0].name));}
     catch(e){if(e&&e.name==='AbortError')toast(T('Geannuleerd','Cancelled'));
       else done(false,T('Niet gelukt','Failed'),(e&&e.message)||T('Onbekende fout \u2014 probeer opnieuw','Unknown error \u2014 try again'));}
     return;}

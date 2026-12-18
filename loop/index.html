@@ -202,6 +202,11 @@ table.loops td{padding:0}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(18px);background:#10151c;color:#fff;
   padding:12px 18px;border-radius:14px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.savetip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%) translateY(-8px);
+  background:var(--green);color:#fff;padding:7px 14px 7px 11px;border-radius:999px;font-size:12.5px;font-weight:600;
+  display:flex;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:.22s;z-index:100004;
+  box-shadow:0 8px 20px rgba(16,21,28,.22)}
+.savetip.on{opacity:1;transform:translateX(-50%)}
 /* confirmation after saving or sharing */
 .done{position:fixed;inset:0;z-index:100003;display:none;align-items:center;justify-content:center;pointer-events:none}
 .done.on{display:flex}
@@ -375,6 +380,7 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 <input type="file" id="fileIn" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="fileLib" accept="image/*" style="display:none">
 <div class="toast" id="toast"></div>
+<div class="savetip" id="savetip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savetipT"></span></div>
 <div class="done" id="done"><div class="card"><div class="ring" id="doneIc"></div><div class="t" id="doneT"></div><div class="s" id="doneS"></div></div></div>
 <div class="qbar" id="qbar"><span class="qlab" id="qlab"></span><button type="button" class="qchip oc" id="qchip"></button></div>
 <div id="a4host"></div>
@@ -548,10 +554,14 @@ async function load(){try{const db=await idb();
   if(!state.types) state.types={};
   if(!Array.isArray(state.types.loop)) state.types.loop=[];}catch(e){}}
 let sT;function save(){clearTimeout(sT);sT=setTimeout(async()=>{try{const db=await idb();
-  db.transaction('kv','readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(state)),'state');}catch(e){}},250);}
+  const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(JSON.parse(JSON.stringify(state)),'state');
+  tx.oncomplete=()=>saved();  /* confirmation on every save */
+  tx.onerror=()=>toast(TX('Opslaan mislukt','Saving failed'));}catch(e){toast(TX('Opslaan mislukt','Saving failed'));}},250);}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let svT;function saved(m){const e=$('#savetip');$('#savetipT').textContent=m||TX('Opgeslagen','Saved');
+  e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(svT);svT=setTimeout(()=>e.classList.remove('on'),1400);}
 let dT;function done(ok,t,sub){const d=$('#done');d.classList.toggle('err',!ok);
   $('#doneIc').innerHTML=ok?'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
     :'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
