@@ -453,7 +453,17 @@ function fillProj(layers){if(layers)projLayers=layers;const sel=document.getElem
   const all=[...projLayers];if(PIN_LAYER&&!all.includes(PIN_LAYER))all.push(PIN_LAYER);
   sel.innerHTML='<option value="">'+TX('Alle projecten','All projects')+'</option>'+all.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   sel.value=PIN_LAYER;showProj();}
-function setProj(n){PIN_LAYER=n||'';if(curRep){curRep.project=PIN_LAYER;save();}localStorage.setItem('inspPinLayer',PIN_LAYER);fillProj();}
+function setProj(n){PIN_LAYER=n||'';if(curRep){curRep.project=PIN_LAYER;save();}localStorage.setItem('inspPinLayer',PIN_LAYER);fillProj();const sg=document.getElementById('pinSug');sg.hidden=true;sg.innerHTML='';fileToProject();}
+/* ---- a report with a project and a location is filed in the folder of that project (made when missing) ---- */
+function fileToProject(){const r=curRep;if(!r||!r.project||!(r.location||'').trim()||!curProj)return;
+  const list=state.types[curType];const key=r.project.trim().toLowerCase();
+  let f=list.find(x=>String(x.name).trim().toLowerCase()===key);
+  if(f===curProj)return;
+  if(!f){f={id:uid(),name:r.project.trim(),reports:[]};list.push(f);}
+  const old=curProj;old.reports=old.reports.filter(x=>x!==r);f.reports.push(r);curProj=f;
+  if(!old.reports.length&&/^\d{2}-\d{2}-\d{4}$/.test(String(old.name).trim())){const i=list.indexOf(old);if(i>=0)list.splice(i,1);}
+  rememberNav();save();toast(TX('Opgeslagen in folder ','Saved in folder ')+f.name);}
+document.getElementById('fLocation').addEventListener('change',()=>fileToProject());
 document.getElementById('fProj').onchange=e=>setProj(e.target.value);
 document.querySelector('.locpill').addEventListener('click',e=>{if(!e.target.closest('.projseg,button,input'))document.getElementById('fLocation').focus();});
 document.getElementById('fProj').onfocus=()=>{loadPins().then(p=>fillProj([...new Set(p.map(x=>x.layer))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})))).catch(()=>{});};
@@ -626,7 +636,7 @@ function goReps(p){curProj=p;curRep=null;rememberNav();
   p.reports.forEach(r=>{
     const b=document.createElement('button');b.className='rcard';
     b.innerHTML=`${r.thumb?`<img class="pv" src="${r.thumb}" alt="">`:`<div class="pv empty">${ic('doc',34)}</div>`}
-      <div class="meta"><div class="loc">${esc(r.name||r.location||TX('(geen locatie)','(no location)'))}</div>
+      <div class="meta"><div class="loc">${esc(((r.location||'').trim()?(r.location.trim()+' '+(r.date||'').split('-').reverse().join('-')).trim():r.name||TX('(geen locatie)','(no location)')))}</div>
       <div class="dt">${esc(r.date||'')} · ${rowsTxt(r.loops.length)}</div></div>`;
     b.onclick=()=>goRep(r);g.appendChild(b);
   });
