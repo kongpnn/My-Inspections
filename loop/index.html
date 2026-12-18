@@ -276,6 +276,8 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .at-home .bar h1{font-size:26px;letter-spacing:-.6px}
 .at-home .bar h1 .title-ic{vertical-align:-10px;margin-right:12px}
 .at-home .bar h1 .title-ic svg{width:40px!important;height:40px!important}
+.fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
+.fmopt b{display:block;font-size:15.5px}
 .findme{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);color:var(--blue);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .findme[hidden]{display:none}
 .findme:active{box-shadow:var(--sh-in)}
@@ -356,24 +358,38 @@ const colLab=c=>TX(c[1],COLN[c[0]]||c[1]);
 const rowsTxt=n=>TX(n+' rij'+(n===1?'':'en'),n+' row'+(n===1?'':'s'));
 const ttl=t=>t==='Locatie'?TX('Locatie','Location'):t;
 /* new folder: from the gear menu (+ on the home screen opens a new report) */
-/* ---- Find me: GPS -> nearest hectometre post (PDOK), else the nearest address, into the Locatie box ---- */
-function hmText(d){const n=parseInt(d.hectometernummer,10);return isNaN(n)?d.identificatie:d.wegnummer+' '+(n/10).toFixed(1).replace('.',',');}
-async function pdokRev(lat,lon,type){const r=await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?lat='+lat+'&lon='+lon+'&type='+type+'&rows=1&fl=*');
-  if(!r.ok)throw new Error('pdok');const j=await r.json();return (j.response&&j.response.docs||[])[0];}
+/* ---- Find me: GPS -> the 20 nearest pins of My Maps Projects (not PZH, DRIP or Cam layers); tap one to fill Locatie ---- */
+const MAPS='../../My-Maps-Projects/Maps/';
+const MAPS_FALLBACK=['A4','A12','A13','A15','A16','A20','A29','A38','N11','N15','PvB','S102','VRI TDI'];
+const SKIP_LAYER=/pzh|drip|cam/i;
+let pinsP=null;
+function loadPins(){if(pinsP)return pinsP;
+  pinsP=(async()=>{let names=[];
+    try{const r=await fetch(MAPS+'list.txt',{cache:'no-store'});if(r.ok)names=(await r.text()).split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')).map(x=>x.replace(/\.kml$/i,''));}catch(e){}
+    if(!names.length)names=MAPS_FALLBACK;
+    names=[...new Set(names)].filter(n=>!SKIP_LAYER.test(n));
+    const out=[];
+    await Promise.all(names.map(async n=>{try{const r=await fetch(MAPS+'geojson/'+encodeURIComponent(n)+'.geojson');if(!r.ok)return;
+      const g=await r.json();(g.features||[]).forEach(f=>{const c=f.geometry&&f.geometry.type==='Point'&&f.geometry.coordinates;const nm=f.properties&&f.properties.name;
+        if(c&&nm)out.push({name:String(nm).trim(),layer:n,lat:c[1],lon:c[0]});});}catch(e){}}));
+    if(!out.length){pinsP=null;throw new Error('nopins');}
+    return out;})();
+  return pinsP;}
+function distM(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R;}
+function fmtDist(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';}
 document.getElementById('findMe').onclick=()=>{const b=document.getElementById('findMe');if(b.classList.contains('busy')||!curRep)return;
   if(!navigator.geolocation){toast(TX('Locatie wordt niet ondersteund','Location is not supported'));return;}
   b.classList.add('busy');const rep=curRep;
   navigator.geolocation.getCurrentPosition(async p=>{
-    const lat=p.coords.latitude.toFixed(6),lon=p.coords.longitude.toFixed(6);let txt='';
-    try{const h=await pdokRev(lat,lon,'hectometerpaal');
-      if(h&&h.afstand<=300)txt=hmText(h);
-      else{const a=await pdokRev(lat,lon,'adres');if(a)txt=a.weergavenaam;}
-    }catch(e){}
-    if(!txt)txt=lat+', '+lon;
-    b.classList.remove('busy');
-    if(curRep!==rep)return;
-    const el=$('#fLocation');el.value=txt;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
-    toast(TX('Locatie ingevuld','Location filled in')+': '+el.value);
+    const lat=p.coords.latitude,lon=p.coords.longitude;let pins;
+    try{pins=await loadPins();}catch(e){b.classList.remove('busy');toast(TX('Kaartpunten niet geladen, probeer opnieuw','Map pins could not be loaded, try again'));return;}
+    b.classList.remove('busy');if(curRep!==rep)return;
+    const near=pins.map(x=>Object.assign({d:distM(lat,lon,x.lat,x.lon)},x)).sort((x,y)=>x.d-y.d).slice(0,20);
+    modal(`<h3>${TX('Dichtstbijzijnde punten','Nearest pins')}</h3><p class="sh">${TX('Kies een punt voor de locatie','Choose a pin for the location')}</p>
+      <div class="fmlist">${near.map((x,i)=>`<button class="opt fmopt" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(x.layer)} \u00B7 ${fmtDist(x.d)}</small></span></button>`).join('')}</div>`);
+    document.querySelectorAll('#msheet .fmopt').forEach(o=>o.onclick=()=>{const x=near[+o.dataset.i];closeModal();if(curRep!==rep)return;
+      const el=$('#fLocation');el.value=x.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
+      toast(TX('Locatie ingevuld','Location filled in')+': '+x.name);});
   },err=>{b.classList.remove('busy');
     toast(err&&err.code===1?TX('Geef toegang tot je locatie','Please allow location access'):TX('Locatie niet gevonden, probeer opnieuw','Location not found, try again'));
   },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
@@ -524,7 +540,8 @@ function goReps(p){curProj=p;curRep=null;rememberNav();
     $('#fLocation').focus();};
   g.appendChild(a);show('vReps');
 }
-function goRep(r){curRep=r;rememberNav();
+function goRep(r){if(r.name){if(!r.location)r.location=r.name;r.name='';save();}
+  curRep=r;rememberNav();
   $('#btnBack').style.display='';$('#barTitle').textContent=r.name||TX(TYPES[curType].title,'Loop Report');$('#barSub').textContent=curProj.name;
   $('#barAction').style.display='';$('#barAction').textContent='\u2022\u2022\u2022';
   $('#barAction').onclick=()=>reportMenu(r);
@@ -1179,8 +1196,8 @@ function reportMenu(r,keep){
     <button class="opt even" id="tDel" style="color:#d2495c"><span class="ic">${ic('trash')}</span><span>${TX('Report verwijderen','Delete report')}</span></button>`);
   $('#tShare').onclick=()=>outMenu('share');
   // the name is used for the shared files; empty = Locatie + datum as before
-  $('#tRen').onclick=()=>ask(TX('Bestandsnaam wijzigen','Rename file'),TX('Naam van de bestanden bij delen (leeg = locatie + datum)','Name of the shared files (empty = location + date)'),stem(),r.name||'',nm=>{
-    r.name=nm||'';save();shareKit=null;goRep(r);toast(nm?TX('Bestandsnaam gewijzigd','File name changed'):TX('Standaardnaam hersteld','Default name restored'));});
+  $('#tRen').onclick=()=>ask(TX('Bestandsnaam wijzigen','Rename file'),TX('Bestandsnaam = locatie','File name = location'),'',r.location||'',nm=>{
+    if(!nm)return;r.location=nm.trim();r.name='';save();shareKit=null;goRep(r);toast(TX('Bestandsnaam gewijzigd','File name changed'));});
   $('#tDel').onclick=()=>confirmBox(TX('Report verwijderen','Delete report'),
     `${esc(nm)} \u00B7 ${rowsTxt(r.loops.length)} ${TX('en alle foto\u2019s erin.','and all photos in it.')}`,
     TX('Report verwijderen','Delete report'),()=>{curProj.reports=curProj.reports.filter(x=>x.id!==r.id);save();goReps(curProj);});
