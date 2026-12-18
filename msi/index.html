@@ -331,6 +331,13 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
 .at-home .bar h1{font-size:26px;letter-spacing:-.6px}
 .at-home .bar h1 .title-ic{vertical-align:-10px;margin-right:12px}
 .at-home .bar h1 .title-ic svg{width:40px!important;height:40px!important}
+.field{position:relative}
+.pinsug{position:absolute;left:0;width:calc(100vw - 44px);max-width:560px;top:calc(100% + 6px);z-index:40;background:var(--sun);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 0 0 1px var(--line);max-height:320px;overflow:auto;padding:6px}
+.pinsug[hidden]{display:none}
+.pinsug button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;padding:9px 12px;border-radius:11px;cursor:pointer}
+.pinsug button small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pinsug button.best{background:rgba(127,127,127,.14)}
+.pinsug .none{padding:10px 12px;color:var(--muted);font-size:14px}
 .fmlist{max-height:58vh;overflow:auto;margin:0 -4px;padding:2px 4px}
 .fmopt b{display:block;font-size:15.5px}
 .findme{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border:0;border-radius:12px;background:var(--sun);box-shadow:var(--sh-out);color:var(--blue);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
@@ -383,7 +390,7 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
     <div class="frow">
       <div class="field" style="flex:2"><div class="flab" data-en="Location">Locatie</div>
         <label class="pill"><input id="fLoc" placeholder="bv. A12 77,000 R WKS" data-en-ph="e.g. A12 77,000 R WKS" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
-          <button type="button" class="pillcam" id="locCam" aria-label="Foto bij locatie" data-en-aria="Photo for location"></button></label></div>
+          <button type="button" class="pillcam" id="locCam" aria-label="Foto bij locatie" data-en-aria="Photo for location"></button></label><div class="pinsug" id="pinSug" hidden></div></div>
       <div class="field dfield"><div class="flab" data-en="Date">Datum</div>
         <label class="pill date"><span id="fDateTxt"></span><span class="cal" id="calIc"></span><input type="date" id="fDate" aria-label="Datum" data-en-aria="Date"></label></div>
     </div>
@@ -456,6 +463,51 @@ document.getElementById('findMe').onclick=()=>{const b=document.getElementById('
     toast(err&&err.code===1?T('Geef toegang tot je locatie','Please allow location access'):T('Locatie niet gevonden, probeer opnieuw','Location not found, try again'));
   },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
 };
+/* ---- Locatie search: the same matching as the My Maps search box (prefix A12 / number 24.060 / words like Re, WKS) ---- */
+function pinParse(raw){const t=String(raw==null?'':raw).trim();const m=t.match(/^([A-Za-z]+)(\d*)/);let prefix='',rest=t;
+  if(m){prefix=(m[1]+(m[2]||'')).toUpperCase();rest=t.slice(m[0].length);}
+  const hunt=rest.replace(/[A-Za-z]+\d+/g,' ');const nums=[];const tk=hunt.match(/(\d+)(?:[.,](\d+))?/);
+  if(tk){nums.push(parseInt(tk[1],10));if(tk[2]!==undefined)nums.push(parseInt((tk[2]+'000').slice(0,3),10));}
+  return {prefix,nums};}
+function cmpNums(a,b){const n=Math.max(a.length,b.length);for(let i=0;i<n;i++){const x=a[i]===undefined?-Infinity:a[i],y=b[i]===undefined?-Infinity:b[i];if(x!==y)return x-y;}return 0;}
+function pinPrep(p){if(!p.pp){p.pp=pinParse(p.name);p.lk=p.layer.toUpperCase().replace(/\s+/g,'');p.lp=pinParse(p.layer).prefix;}return p;}
+function pinSearch(pins,query){const cl=String(query||'').trim();const q=pinParse(cl);
+  const pm=cl.match(/^([A-Za-z]+)(\d*)/);const after=pm?cl.slice(pm[0].length):cl;const exact=(!!pm&&/^[\s.,_\-]/.test(after))||q.nums.length>0;
+  let rest=cl;if(q.prefix)rest=rest.replace(new RegExp('^\\s*'+q.prefix,'i'),'');
+  let words=rest.toUpperCase().split(/[^A-Z0-9']+/).map(t=>t.replace(/^\d+(?:[.,]\d+)?/,'')).filter(t=>t&&/[A-Z]/.test(t));
+  let prefix=q.prefix;
+  if(prefix&&!pins.some(p=>p.pp.prefix.indexOf(prefix)===0||p.lk.indexOf(prefix)===0||(p.lp&&p.lp.indexOf(prefix)===0))){words=words.concat([prefix]);prefix='';}
+  const list=pins.filter(p=>{const up=p.name.toUpperCase();for(const w of words)if(up.indexOf(w)===-1)return false;
+    if(!prefix)return true;if(exact)return p.pp.prefix===prefix||p.lk===prefix||p.lp===prefix;
+    return p.pp.prefix.indexOf(prefix)===0||p.lk.indexOf(prefix)===0||p.lp.indexOf(prefix)===0;});
+  list.sort((a,b)=>{const an=a.pp.nums,bn=b.pp.nums;if(!an.length&&bn.length)return 1;if(!bn.length&&an.length)return -1;
+    const c=cmpNums(an,bn);if(c)return c;if(a.pp.prefix!==b.pp.prefix)return a.pp.prefix<b.pp.prefix?-1:1;return a.name.localeCompare(b.name);});
+  let best=0;
+  if(q.nums.length){let bq=null;list.forEach((p,i)=>{let lv=q.nums.length,df=0;
+    for(let k=0;k<q.nums.length;k++){const v=p.pp.nums[k];if(v===undefined){lv=k;df=Infinity;break;}const d=Math.abs(v-q.nums[k]);if(d){lv=k;df=d;break;}}
+    if(!bq||lv>bq.lv||(lv===bq.lv&&df<bq.df)){bq={lv,df};best=i;}});}
+  return {list,best};}
+(function(){const el=document.getElementById('fLoc'),box=document.getElementById('pinSug');let seq=0;
+  function hide(){box.hidden=true;box.innerHTML='';}
+  async function upd(){const v=el.value.trim();const my=++seq;
+    if(v.length<2){hide();return;}
+    let pins;try{pins=(await loadPins()).map(pinPrep);}catch(e){hide();return;}
+    if(my!==seq||document.activeElement!==el)return;
+    const r=pinSearch(pins,v);
+    if(!r.list.length){box.innerHTML='<div class="none">'+T('Geen punt gevonden','No pin found')+'</div>';box.hidden=false;return;}
+    const a=Math.max(0,Math.min(r.best-3,r.list.length-10)),rows=r.list.slice(a,a+10);
+    box.innerHTML=rows.map((p,i)=>`<button type="button" data-i="${a+i}" class="${a+i===r.best?'best':''}"><span>${esc(p.name)}</span><small>${esc(p.layer)}</small></button>`).join('');
+    box.hidden=false;
+    const bb=box.querySelector('.best');if(bb)bb.scrollIntoView({block:'nearest'});
+    box.querySelectorAll('button').forEach(b=>{
+      b.onpointerdown=e=>e.preventDefault();
+      b.onclick=()=>{const p=r.list[+b.dataset.i];el.value=p.name;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));hide();el.blur();};});
+  }
+  el.addEventListener('input',e=>{if(e.isTrusted)upd();});
+  el.addEventListener('focus',()=>{loadPins().catch(()=>{});});
+  el.addEventListener('blur',()=>setTimeout(hide,150));
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+})();
 function newFolder(){ask(T('Nieuwe folder','New folder'),T('Hoe heet dit project?','What is this project called?'),T('bv. A12','e.g. A12'),'',nm=>{
   if(!nm)return;state.folders.push({id:uid(),name:nm,reports:[]});save();goFolders();toast(T('Folder aangemaakt','Folder created'));});}
 /* ===================== icons ===================== */
