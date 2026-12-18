@@ -400,7 +400,7 @@ function loadPins(){if(pinsP)return pinsP;
     return out;})();
   return pinsP;}
 function distM(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R;}
-function fmtDist(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';}
+function fmtDist(m){return m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(2)+' km';}
 document.getElementById('findMe').onclick=()=>{const b=document.getElementById('findMe');if(b.classList.contains('busy')||!curRep)return;
   if(!navigator.geolocation){toast(TX('Locatie wordt niet ondersteund','Location is not supported'));return;}
   b.classList.add('busy');const rep=curRep;
