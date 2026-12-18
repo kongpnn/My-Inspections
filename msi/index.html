@@ -393,7 +393,7 @@ html[data-theme="auto"] .wc.PE{background-color:#faeca5}
 
 <div class="bar">
   <button class="back" id="btnBack" style="display:none" aria-label="Terug" data-en-aria="Back"></button>
-  <div style="flex:1;min-width:0"><h1 id="barTitle">MSI Inspection</h1><div class="sub" id="barSub" data-en="Loading…">Laden…</div><button type="button" class="findme" id="findMe" hidden aria-label="Vind mij: locatie invullen" title="Vind mij" data-en-aria="Find me: fill in the location"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span data-en="Find me">Vind mij</span></button></div>
+  <div style="flex:1;min-width:0"><h1 id="barTitle">MSI Inspection</h1><div class="sub" id="barSub" data-en="Loading…">Laden…</div><button type="button" class="findme" id="findMe" hidden aria-label="Zoek locatie: locatie invullen" title="Zoek locatie" data-en-aria="Find Location: fill in the location"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span data-en="Find Location">Zoek locatie</span></button></div>
   <button type="button" class="bgear" id="barGear" aria-label="Instellingen" title="Instellingen" data-en-aria="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <button class="more" id="barAction" style="display:none" aria-label="Menu">•••</button>
 </div>
@@ -450,7 +450,7 @@ if(LANG==='en'){document.querySelectorAll('[data-en]').forEach(e=>e.textContent=
   document.querySelectorAll('[data-en-ph]').forEach(e=>e.placeholder=e.dataset.enPh);
   document.querySelectorAll('[data-en-aria]').forEach(e=>{e.setAttribute('aria-label',e.dataset.enAria);if(e.title)e.title=e.dataset.enAria;});}
 /* new folder: from the gear menu (+ on the home screen opens a new report) */
-/* ---- Find me: GPS -> the 20 nearest pins of My Maps Projects (not PZH, DRIP or Cam layers); tap one to fill Locatie ---- */
+/* ---- Find Location: GPS -> the 20 nearest pins of My Maps Projects (not PZH, DRIP or Cam layers); tap one to fill Locatie ---- */
 const MAPS='../../My-Maps-Projects/Maps/';
 const MAPS_FALLBACK=['A4','A12','A13','A15','A16','A20','A29','A38','N11','N15','PvB','S102','VRI TDI'];
 const SKIP_LAYER=/pzh|drip|cam/i;
