@@ -292,6 +292,8 @@ html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:v
 .bthemes .sw{width:18px;height:18px;border-radius:999px;border:1px solid var(--line);flex:none}
 .bthemes button[aria-checked="true"]::after{content:"\2713";margin-left:auto}
 .bthemes .hl{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.bthemes .fi{width:18px;height:18px;display:grid;place-items:center;flex:none;color:var(--blue)}
+.bthemes button[data-act]{font-weight:600}
 .bthemes .lc{width:22px;height:18px;border-radius:5px;border:1px solid var(--line);font-size:9.5px;font-weight:700;display:grid;place-items:center;flex:none;color:var(--muted)}
 .bthemes{max-height:calc(100vh - 90px);overflow:auto}
 </style>
@@ -348,6 +350,9 @@ const COLN={id:'Loop ID',r:'Loop resistance \u03a9',l:'Loop inductance \u00b5H',
 const colLab=c=>TX(c[1],COLN[c[0]]||c[1]);
 const rowsTxt=n=>TX(n+' rij'+(n===1?'':'en'),n+' row'+(n===1?'':'s'));
 const ttl=t=>t==='Locatie'?TX('Locatie','Location'):t;
+/* new folder: from the gear menu (+ on the home screen opens a new report) */
+function newFolder(){const k=curType||HOME_TYPE;ask(TX('Nieuwe map','New folder'),TX('Hoe heet dit project?','What is this project called?'),TX('bv. Locatie A — RW12','e.g. Location A — RW12'),'',nm=>{
+  if(!nm)return;state.types[k].push({id:uid(),name:nm,reports:[]});save();goProjs(k);toast(TX('Map aangemaakt','Folder created'));});}
 /* ===================== icons ===================== */
 const ICON={
  share:'<path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/><path d="M4 13v4.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"/>',
@@ -1193,7 +1198,8 @@ load().then(()=>{
 <a id="bamboe-home" href="../" title="Inspections" aria-label="Inspections"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5M5.5 9.5V20h13V9.5"/></svg></a>
 
 <div class="bthemes" id="barThemes" role="menu" aria-label="Thema" hidden>
-  <div class="h" data-en="THEME">THEMA</div>
+  <button type="button" role="menuitem" data-act="newfolder"><span class="fi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h3.4l2 2.4h8.2a1.7 1.7 0 0 1 1.7 1.7v8.2a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><path d="M12 11v5M9.5 13.5h5"/></svg></span><span data-en="New folder">Nieuwe map</span></button>
+  <div class="h hl" data-en="THEME">THEMA</div>
   <button type="button" role="menuitemradio" data-theme="auto"><span class="sw" style="background:linear-gradient(135deg,#eef0f4 50%,#1c1e20 50%)"></span><span data-en="Automatic">Automatisch</span></button>
   <button type="button" role="menuitemradio" data-theme="light"><span class="sw" style="background:#eef0f4"></span><span data-en="Light">Licht</span></button>
   <button type="button" role="menuitemradio" data-theme="dark"><span class="sw" style="background:#1c1e20"></span><span data-en="Dark">Donker</span></button>
@@ -1219,6 +1225,7 @@ load().then(()=>{
   menu.addEventListener('click', function (e) {
     e.stopPropagation();
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'newfolder') { open(false); newFolder(); return; }
     if (b.dataset.lang) {  // language: shared with the home page; reload so every text follows
       try { localStorage.setItem('bamboe-lang', b.dataset.lang); } catch (err) {}
       if (b.dataset.lang !== LANG) location.reload(); else open(false);
